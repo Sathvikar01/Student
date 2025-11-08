@@ -337,26 +337,6 @@ Make it engaging and easy to understand!`;
             </CardContent>
           </Card>
         )}
-
-        <Card className="bg-accent/50 border-accent">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold mb-1">Ready to test your knowledge?</h3>
-                <p className="text-sm text-muted-foreground">
-                  Complete a quick quiz and get personalized flashcards
-                </p>
-              </div>
-              <Button
-                size="lg"
-                onClick={handleContinue}
-                data-testid="button-take-quiz"
-              >
-                Take Quiz <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
       </main>
     </div>
   );
