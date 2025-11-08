@@ -1,27 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { createRequire } from "module";
 import { storage } from "./storage";
 import { generateQuiz, generateFlashcards, calculateMasteryLevel, generateVisualization, chatWithAI } from "./gemini";
-import type { QuizAnswer, InteractionLog, ChatMessage, GeneratedVisualization, UploadedDocument } from "@shared/schema";
-import multer from "multer";
-
-const require = createRequire(import.meta.url);
-const { PDFParse } = require("pdf-parse");
-
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 10 * 1024 * 1024
-  },
-  fileFilter: (req, file, cb) => {
-    if (file.mimetype === "application/pdf") {
-      cb(null, true);
-    } else {
-      cb(new Error("Only PDF files are allowed"));
-    }
-  }
-});
+import type { QuizAnswer, InteractionLog, ChatMessage, GeneratedVisualization } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions/start", async (req, res) => {
@@ -136,50 +117,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error completing session:", error);
       res.status(500).json({ error: "Failed to complete session" });
-    }
-  });
-
-  app.post("/api/sessions/:id/upload-pdf", upload.single("pdf"), async (req, res) => {
-    try {
-      const session = await storage.getSession(req.params.id);
-      if (!session) {
-        return res.status(404).json({ error: "Session not found" });
-      }
-
-      if (!req.file) {
-        return res.status(400).json({ error: "No PDF file uploaded" });
-      }
-
-      console.log(`[PDF Upload] Session: ${session.id}, File: ${req.file.originalname}, Size: ${req.file.size} bytes`);
-
-      const pdfData = await PDFParse(req.file.buffer);
-
-      const uploadedDoc: UploadedDocument = {
-        fileName: req.file.originalname,
-        fileSize: req.file.size,
-        uploadedAt: Date.now(),
-        extractedText: pdfData.text,
-        pageCount: pdfData.numpages
-      };
-
-      await storage.updateSession(session.id, {
-        uploadedDocument: uploadedDoc
-      });
-
-      console.log(`[PDF Processed] Session: ${session.id}, Pages: ${pdfData.numpages}, Text length: ${pdfData.text.length} chars`);
-
-      res.json({
-        success: true,
-        fileName: uploadedDoc.fileName,
-        pageCount: uploadedDoc.pageCount,
-        textLength: uploadedDoc.extractedText.length
-      });
-    } catch (error: any) {
-      console.error("[PDF Upload Error]", error);
-      res.status(500).json({
-        error: "Failed to process PDF",
-        details: error.message || "Unknown error"
-      });
     }
   });
 
@@ -386,12 +323,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const chatHistory = Array.isArray(history) ? history : [];
 
-      const uploadedDoc = session.uploadedDocument as UploadedDocument | null;
-      const documentContext = uploadedDoc ? uploadedDoc.extractedText : undefined;
+      console.log(`[Explainer Chat] Session: ${session.id}, Message: ${message.substring(0, 50)}...`);
 
-      console.log(`[Explainer Chat] Session: ${session.id}, Message: ${message.substring(0, 50)}..., Has PDF: ${!!documentContext}`);
-
-      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory, documentContext);
+      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory);
 
       console.log(`[Explainer Response] Session: ${session.id}, Response length: ${aiResponse.length} chars`);
 

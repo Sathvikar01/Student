@@ -249,11 +249,10 @@ Respond with JSON in this exact format:
 export async function chatWithAI(
   topicTitle: string,
   userMessage: string,
-  chatHistory: Array<{ role: "user" | "assistant"; content: string }>,
-  documentContext?: string
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>
 ): Promise<string> {
   try {
-    let systemPrompt = `You are an expert tutor helping students learn about "${topicTitle}".
+    const systemPrompt = `You are an expert tutor helping students learn about "${topicTitle}".
 
 Your role:
 - Answer questions clearly and concisely
@@ -269,22 +268,6 @@ Guidelines:
 - Use bullet points for clarity when listing multiple items
 - Include examples, diagrams, or code snippets in markdown format when appropriate
 - Ask clarifying questions if the student's question is unclear`;
-
-    if (documentContext) {
-      systemPrompt += `
-
-IMPORTANT: The student has uploaded a PDF document to learn from. Use the following document content to answer their questions accurately:
-
-=== DOCUMENT CONTENT START ===
-${documentContext.substring(0, 50000)}
-=== DOCUMENT CONTENT END ===
-
-When answering questions:
-- Reference specific parts of the document when relevant
-- Quote exact text from the document when helpful
-- If a question cannot be answered from the document, say so clearly
-- Combine your general knowledge with the document content for comprehensive answers`;
-    }
 
     const conversationHistory = chatHistory.map(msg => ({
       role: msg.role === "user" ? "user" : "model",

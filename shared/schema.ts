@@ -29,7 +29,6 @@ export const learningSessions = pgTable("learning_sessions", {
   interactionLogs: jsonb("interaction_logs").notNull().default([]),
   generatedVisualization: jsonb("generated_visualization"),
   chatHistory: jsonb("chat_history").notNull().default([]),
-  uploadedDocument: jsonb("uploaded_document"),
   status: text("status").notNull().default("in_progress"),
 });
 
@@ -165,12 +164,4 @@ export interface QuizAnswer {
   isCorrect: boolean;
   timeSpent: number;
   confidence: number;
-}
-
-export interface UploadedDocument {
-  fileName: string;
-  fileSize: number;
-  uploadedAt: number;
-  extractedText: string;
-  pageCount?: number;
 }

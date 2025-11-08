@@ -53,11 +53,6 @@ export default function LearningScreen() {
       console.log('[LearningScreen] Loading chat history from server:', sessionData.chatHistory.length, 'messages');
       setChatHistory(sessionData.chatHistory as ChatMessage[]);
     }
-    
-    if (sessionData?.uploadedDocument) {
-      const doc = sessionData.uploadedDocument as any;
-      console.log('[LearningScreen] PDF document loaded for this session:', doc.fileName);
-    }
   }, [sessionData]);
 
   const { data: visualization, isLoading: isLoadingViz, error: vizError, refetch: fetchVisualization } = useQuery<GeneratedVisualization>({
