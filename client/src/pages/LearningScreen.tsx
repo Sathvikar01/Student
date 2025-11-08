@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { ArrowRight, Clock, Send, Loader2, Code2, MessageCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
@@ -232,8 +233,9 @@ Make it engaging and easy to understand!`;
                   ))}
                 {chatMutation.isPending && (
                   <div className="flex justify-start">
-                    <div className="bg-muted rounded-lg px-4 py-2">
+                    <div className="bg-muted rounded-lg px-4 py-3 flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
+                      <TextShimmer className="text-sm">AI is thinking...</TextShimmer>
                     </div>
                   </div>
                 )}
@@ -327,7 +329,9 @@ Make it engaging and easy to understand!`;
               {isLoadingViz ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4" data-testid="loader-generating">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                  <p className="text-lg font-medium">Generating Interactive Visualization...</p>
+                  <TextShimmer as="p" className="text-lg font-medium">
+                    Generating Interactive Visualization...
+                  </TextShimmer>
                   <p className="text-sm text-muted-foreground">Using Gemini 2.5 Pro to create custom code</p>
                 </div>
               ) : visualization ? (
