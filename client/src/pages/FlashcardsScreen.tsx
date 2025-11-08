@@ -18,7 +18,7 @@ export default function FlashcardsScreen() {
 
   if (!sessionId) {
     useEffect(() => {
-      setLocation('/topic-input');
+      setLocation('/');
     }, [setLocation]);
     return null;
   }

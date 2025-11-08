@@ -27,7 +27,7 @@ export default function ResultsScreen() {
     if (stored) {
       setResults(JSON.parse(stored));
     } else {
-      setLocation('/topic-input');
+      setLocation('/');
     }
   }, [setLocation]);
 

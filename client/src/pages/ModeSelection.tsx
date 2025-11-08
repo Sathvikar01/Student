@@ -115,7 +115,7 @@ export default function ModeSelection() {
         <div className="flex gap-4">
           <Button
             variant="outline"
-            onClick={() => setLocation('/topic-input')}
+            onClick={() => setLocation('/')}
             data-testid="button-back"
           >
             ← Back

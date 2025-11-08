@@ -5,12 +5,15 @@
 This is an adaptive learning platform designed to teach algorithms and data structures through interactive experiences. Students can learn topics like Bubble Sort, Binary Search, and other CS fundamentals using either visual animations or text-based explanations. The system automatically generates AI-powered quizzes and flashcards based on each learning session, tracking student progress and providing personalized recommendations.
 
 **Core Learning Flow:**
-1. Student selects a topic to learn
-2. Student chooses between Visual Agent (interactive animations) or Explainer Agent (structured text explanations)
-3. System tracks engagement and learning behavior
-4. AI automatically generates a customized quiz
-5. System creates flashcards for spaced repetition
-6. Student receives mastery scoring and personalized recommendations
+1. Student enters a topic to learn
+2. Explainer Agent (AI chat) starts immediately - student asks questions and gets interactive explanations
+3. Optionally, student can view an AI-generated interactive visualization of the topic
+4. System tracks engagement and learning behavior
+5. AI automatically generates a customized quiz based on the learning session
+6. After quiz, student chooses to either review AI-generated flashcards or return to dashboard
+7. System tracks mastery scoring and provides personalized recommendations
+
+**Key Design Philosophy:** Start with conversational learning (Explainer Agent) first, then optionally enhance with visual learning. This reduces decision friction and ensures all students get text-based explanations, with visualizations available as supplementary learning tools.
 
 ## User Preferences
 
@@ -25,10 +28,10 @@ Preferred communication style: Simple, everyday language.
 **UI Component System:** shadcn/ui components built on Radix UI primitives with Tailwind CSS for styling. The design follows a "New York" style variant with custom theming that supports both light and dark modes.
 
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
-- Topic input (root page) → Mode selection → Learning screen → Quiz → Results → Flashcards
+- Topic input (root page) → Learning screen (Explainer chat) → Optional visualization → Quiz → Results → User choice: Flashcards OR Dashboard
 - Alternative navigation: Dashboard → Browse topics → Learn → Quiz
 
-**Note:** The landing page has been removed to reduce friction. Users land directly on the topic input page to begin their learning journey immediately.
+**Note:** The landing page and mode selection have been removed to reduce friction. Users land directly on topic input, and learning always starts with the Explainer Agent (AI chat). Visualizations are optional and generated on-demand when the student clicks "View Visualization".
 
 **State Management:**
 - TanStack Query (React Query) for server state management and caching
@@ -108,15 +111,26 @@ Preferred communication style: Simple, everyday language.
 
 **AI Functions:**
 
-1. **generateQuiz()**: Creates multiple-choice questions tailored to the topic and learning mode
-   - Adapts question difficulty based on whether student used visual or text learning
+1. **chatWithAI()**: Powers the Explainer Agent - interactive Q&A chat tutor
+   - Uses Gemini 2.5 Flash for fast conversational responses
+   - Maintains full conversation history for context-aware responses
+   - Adapts explanations based on student questions and understanding level
+
+2. **generateVisualization()**: Creates interactive algorithm visualizations (optional, on-demand)
+   - Uses Gemini 2.5 Pro for complex code generation
+   - Generates self-contained HTML/CSS/JavaScript visualization code
+   - Returns executable code with instructions for interaction
+   - Cached per session to avoid redundant API calls
+
+3. **generateQuiz()**: Creates multiple-choice questions tailored to the topic
+   - Adapts question difficulty based on chat interaction history
    - Returns structured JSON with questions, options, correct answers, explanations
 
-2. **generateFlashcards()**: Creates spaced repetition flashcards
+4. **generateFlashcards()**: Creates spaced repetition flashcards
    - Focuses on key concepts, time complexity, common misconceptions
    - Returns question/answer pairs
 
-3. **calculateMasteryLevel()**: Analyzes quiz performance to determine mastery
+5. **calculateMasteryLevel()**: Analyzes quiz performance to determine mastery
    - Returns classification (excellent/good/needs-work) and recommendations
 
 **Configuration:** Structured outputs using JSON schema to ensure consistent response format. System instructions guide the AI to create educational content appropriate for the learning phase.

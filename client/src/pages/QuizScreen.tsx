@@ -23,7 +23,7 @@ export default function QuizScreen() {
 
   if (!sessionId) {
     useEffect(() => {
-      setLocation('/topic-input');
+      setLocation('/');
     }, [setLocation]);
     return null;
   }
@@ -65,7 +65,7 @@ export default function QuizScreen() {
         description: "Failed to generate quiz. Please try again.",
         variant: "destructive"
       });
-      setTimeout(() => setLocation('/topic-input'), 2000);
+      setTimeout(() => setLocation('/'), 2000);
     }
   }, [error, toast, setLocation]);
 

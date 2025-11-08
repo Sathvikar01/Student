@@ -69,7 +69,7 @@ export default function Phase1Dashboard() {
 
   const handleStartNew = () => {
     clearSession();
-    setLocation('/topic-input');
+    setLocation('/');
   };
 
   if (isLoading) {
