@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowRight, TrendingUp, AlertCircle, Lightbulb, Loader2, X } from "lucide-react";
+import { ArrowRight, TrendingUp, AlertCircle, Lightbulb, Loader2, X, ArrowLeft } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -111,7 +111,17 @@ export default function Phase1Dashboard() {
     <div className="h-screen bg-background flex flex-col overflow-hidden">
       <header className="border-b flex-shrink-0">
         <div className="container mx-auto px-6 py-4">
-          <h1 className="text-2xl font-bold font-heading">Learning Dashboard</h1>
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => setLocation('/')}
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <h1 className="text-2xl font-bold font-heading">Learning Dashboard</h1>
+          </div>
         </div>
       </header>
 

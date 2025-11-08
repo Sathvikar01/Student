@@ -1,6 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useSession } from "@/lib/session-context";
-import AppHeader from "@/components/AppHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,8 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Clock, MessageSquare, Eye, Calendar, Code2, Sparkles, Trash2 } from "lucide-react";
+import { Clock, MessageSquare, Eye, Calendar, Code2, Sparkles, Trash2, ArrowLeft } from "lucide-react";
 import { format } from "date-fns";
+import { useLocation } from "wouter";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -19,6 +19,7 @@ import type { LearningSession, ChatMessage, GeneratedVisualization } from "@shar
 export default function History() {
   const { userId } = useSession();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const { data: sessions, isLoading } = useQuery<LearningSession[]>({
     queryKey: ['/api/users', userId, 'sessions'],
@@ -73,14 +74,30 @@ export default function History() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <AppHeader />
-        <main className="container mx-auto px-6 py-8">
-          <div className="space-y-4">
-            <Skeleton className="h-12 w-64" />
-            <Skeleton className="h-40 w-full" />
-            <Skeleton className="h-40 w-full" />
-            <Skeleton className="h-40 w-full" />
+      <div className="h-screen bg-background flex flex-col overflow-hidden">
+        <header className="border-b flex-shrink-0">
+          <div className="container mx-auto px-6 py-4">
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => setLocation('/')}
+                data-testid="button-back"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-2xl font-bold font-heading">Learning History</h1>
+            </div>
+          </div>
+        </header>
+        <main className="flex-1 overflow-y-auto">
+          <div className="container mx-auto px-6 py-8">
+            <div className="space-y-4">
+              <Skeleton className="h-12 w-64" />
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-40 w-full" />
+            </div>
           </div>
         </main>
       </div>
@@ -93,12 +110,25 @@ export default function History() {
 
   return (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
-      <AppHeader />
+      <header className="border-b flex-shrink-0">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => setLocation('/')}
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <h1 className="text-2xl font-bold font-heading">Learning History</h1>
+          </div>
+        </div>
+      </header>
       
       <main className="flex-1 overflow-y-auto">
         <div className="container mx-auto px-6 py-8 space-y-8">
         <div className="space-y-2">
-          <h1 className="text-4xl font-bold font-heading" data-testid="text-history-title">Learning History</h1>
           <p className="text-xl text-muted-foreground">Review your past learning sessions</p>
         </div>
 
