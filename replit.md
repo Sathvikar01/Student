@@ -25,8 +25,10 @@ Preferred communication style: Simple, everyday language.
 **UI Component System:** shadcn/ui components built on Radix UI primitives with Tailwind CSS for styling. The design follows a "New York" style variant with custom theming that supports both light and dark modes.
 
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
-- Landing page → Topic input → Mode selection → Learning screen → Quiz → Results → Flashcards
+- Topic input (root page) → Mode selection → Learning screen → Quiz → Results → Flashcards
 - Alternative navigation: Dashboard → Browse topics → Learn → Quiz
+
+**Note:** The landing page has been removed to reduce friction. Users land directly on the topic input page to begin their learning journey immediately.
 
 **State Management:**
 - TanStack Query (React Query) for server state management and caching

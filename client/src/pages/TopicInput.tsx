@@ -88,16 +88,6 @@ export default function TopicInput() {
             ))}
           </div>
         </div>
-
-        <div className="text-center">
-          <Button
-            variant="ghost"
-            onClick={() => setLocation('/')}
-            data-testid="button-back"
-          >
-            ← Back to Home
-          </Button>
-        </div>
       </div>
     </div>
   );

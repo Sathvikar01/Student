@@ -4,7 +4,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SessionProvider } from "@/lib/session-context";
-import Landing from "@/pages/Landing";
 import TopicInput from "@/pages/TopicInput";
 import ModeSelection from "@/pages/ModeSelection";
 import LearningScreen from "@/pages/LearningScreen";
@@ -21,8 +20,7 @@ import NotFound from "@/pages/not-found";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Landing} />
-      <Route path="/topic-input" component={TopicInput} />
+      <Route path="/" component={TopicInput} />
       <Route path="/mode-selection" component={ModeSelection} />
       <Route path="/learning" component={LearningScreen} />
       <Route path="/quiz-screen" component={QuizScreen} />
