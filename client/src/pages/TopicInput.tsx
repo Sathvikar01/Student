@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, Sparkles, Loader2, LayoutDashboard, History } from "lucide-react";
+import { ArrowRight, Sparkles, Loader2, LayoutDashboard, History, Upload, FileText, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -14,6 +14,8 @@ import type { LearningSession } from "@shared/schema";
 export default function TopicInput() {
   const [, setLocation] = useLocation();
   const [topic, setTopic] = useState("");
+  const [selectedPdf, setSelectedPdf] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { setSessionData, userId } = useSession();
   const { toast } = useToast();
 
@@ -25,6 +27,26 @@ export default function TopicInput() {
         learningMode: 'explainer'
       });
       const session = await response.json() as LearningSession;
+      
+      if (selectedPdf) {
+        const formData = new FormData();
+        formData.append('pdf', selectedPdf);
+        
+        const uploadResponse = await fetch(`/api/sessions/${session.id}/upload-pdf`, {
+          method: 'POST',
+          body: formData,
+          credentials: 'include',
+        });
+        
+        if (!uploadResponse.ok) {
+          const error = await uploadResponse.json();
+          throw new Error(error.error || 'Failed to upload PDF');
+        }
+        
+        const uploadData = await uploadResponse.json();
+        console.log('PDF uploaded:', uploadData);
+      }
+      
       return { session, topicTitle };
     },
     onSuccess: ({ session, topicTitle }) => {
@@ -33,19 +55,59 @@ export default function TopicInput() {
         topicTitle,
         learningMode: 'explainer'
       });
+      
+      if (selectedPdf) {
+        toast({
+          title: "Session started!",
+          description: `Your PDF has been uploaded. You can now ask questions about it!`,
+        });
+      }
+      
       setTimeout(() => {
         setLocation('/learning');
       }, 0);
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: "Failed to start learning session. Please try again.",
+        description: error.message || "Failed to start learning session. Please try again.",
         variant: "destructive"
       });
       console.error('Failed to start session:', error);
     }
   });
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (file.type !== 'application/pdf') {
+      toast({
+        title: "Invalid File",
+        description: "Please upload a PDF file.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Please upload a PDF smaller than 10MB.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    setSelectedPdf(file);
+  };
+
+  const handleRemovePdf = () => {
+    setSelectedPdf(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +166,67 @@ export default function TopicInput() {
                 />
               </div>
 
+              <div className="border-2 border-dashed rounded-lg p-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <FileText className="h-5 w-5 text-muted-foreground" />
+                      <h4 className="font-semibold text-sm">Optional: Upload Study Materials</h4>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      Upload a PDF textbook or notes to ask AI questions about it
+                    </p>
+                  </div>
+                  <div className="w-full sm:w-auto">
+                    {!selectedPdf ? (
+                      <>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="application/pdf"
+                          onChange={handleFileSelect}
+                          className="hidden"
+                          data-testid="input-pdf-upload"
+                        />
+                        <Button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          variant="outline"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                          data-testid="button-upload-pdf"
+                        >
+                          <Upload className="h-4 w-4 mr-2" />
+                          Upload PDF
+                        </Button>
+                      </>
+                    ) : (
+                      <div className="flex items-center gap-2 bg-muted px-3 py-2 rounded-lg">
+                        <FileText className="h-4 w-4 text-green-600" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium" data-testid="text-selected-filename">
+                            {selectedPdf.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {(selectedPdf.size / 1024 / 1024).toFixed(2)} MB
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={handleRemovePdf}
+                          data-testid="button-remove-pdf"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <Button
                 type="submit"
                 size="lg"
@@ -114,7 +237,7 @@ export default function TopicInput() {
                 {startSessionMutation.isPending ? (
                   <>
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Starting...
+                    {selectedPdf ? 'Starting & Uploading...' : 'Starting...'}
                   </>
                 ) : (
                   <>
