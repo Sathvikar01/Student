@@ -7,7 +7,7 @@ import type { QuizAnswer, InteractionLog, ChatMessage, GeneratedVisualization, U
 import multer from "multer";
 
 const require = createRequire(import.meta.url);
-const pdfParse = require("pdf-parse");
+const { PDFParse } = require("pdf-parse");
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -152,7 +152,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[PDF Upload] Session: ${session.id}, File: ${req.file.originalname}, Size: ${req.file.size} bytes`);
 
-      const pdfData = await pdfParse(req.file.buffer);
+      const pdfData = await PDFParse(req.file.buffer);
 
       const uploadedDoc: UploadedDocument = {
         fileName: req.file.originalname,
