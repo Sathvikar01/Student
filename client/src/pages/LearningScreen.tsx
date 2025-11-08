@@ -220,11 +220,7 @@ Make it engaging and easy to understand!`;
                       data-testid={`message-${msg.role}-${idx}`}
                     >
                       <div
-                        className={`max-w-[85%] sm:max-w-[80%] rounded-lg px-3 py-2 sm:px-4 ${
-                          msg.role === 'user'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted'
-                        }`}
+                        className={`max-w-[85%] sm:max-w-[80%] rounded-lg px-3 py-2 sm:px-4 bg-muted`}
                       >
                         <div className="text-xs sm:text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
