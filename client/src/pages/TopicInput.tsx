@@ -51,6 +51,11 @@ export default function TopicInput() {
     }
   };
 
+  const handlePopularTopicClick = (popularTopic: string) => {
+    setTopic(popularTopic);
+    startSessionMutation.mutate(popularTopic);
+  };
+
   const popularTopics = [
     "Bubble Sort",
     "Binary Search",
@@ -123,7 +128,8 @@ export default function TopicInput() {
                 key={popularTopic}
                 variant="outline"
                 size="sm"
-                onClick={() => setTopic(popularTopic)}
+                onClick={() => handlePopularTopicClick(popularTopic)}
+                disabled={startSessionMutation.isPending}
                 data-testid={`button-topic-${popularTopic.toLowerCase().replace(/\s+/g, '-')}`}
               >
                 {popularTopic}
