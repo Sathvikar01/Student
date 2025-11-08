@@ -114,9 +114,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSession(id: string): Promise<void> {
-    await db
-      .delete(learningSessions)
-      .where(eq(learningSessions.id, id));
+    // Delete related data first to prevent orphaned records
+    await db.delete(quizAttempts).where(eq(quizAttempts.sessionId, id));
+    await db.delete(quizzes).where(eq(quizzes.sessionId, id));
+    await db.delete(flashcards).where(eq(flashcards.sessionId, id));
+    
+    // Finally delete the session
+    await db.delete(learningSessions).where(eq(learningSessions.id, id));
   }
 
   async logInteraction(sessionId: string, log: InteractionLog): Promise<void> {

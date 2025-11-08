@@ -137,6 +137,7 @@ export default function History() {
                             variant="ghost" 
                             size="icon"
                             className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            disabled={deleteSessionMutation.isPending}
                             data-testid={`button-delete-${session.id}`}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -152,15 +153,19 @@ export default function History() {
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel data-testid={`button-cancel-delete-${session.id}`}>
+                            <AlertDialogCancel 
+                              disabled={deleteSessionMutation.isPending}
+                              data-testid={`button-cancel-delete-${session.id}`}
+                            >
                               Cancel
                             </AlertDialogCancel>
                             <AlertDialogAction
                               onClick={() => deleteSessionMutation.mutate(session.id)}
+                              disabled={deleteSessionMutation.isPending}
                               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                               data-testid={`button-confirm-delete-${session.id}`}
                             >
-                              Delete Session
+                              {deleteSessionMutation.isPending ? 'Deleting...' : 'Delete Session'}
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
