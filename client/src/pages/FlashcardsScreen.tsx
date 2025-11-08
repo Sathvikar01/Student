@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { ArrowRight, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -50,7 +51,9 @@ export default function FlashcardsScreen() {
           <CardContent className="p-12 text-center space-y-6">
             <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" data-testid="loader-generating" />
             <div className="space-y-2">
-              <h3 className="text-xl font-semibold font-heading">Creating Flashcards</h3>
+              <TextShimmer as="h3" className="text-xl font-semibold font-heading">
+                Creating Flashcards
+              </TextShimmer>
               <p className="text-muted-foreground">
                 AI is generating key concepts for you to review...
               </p>
