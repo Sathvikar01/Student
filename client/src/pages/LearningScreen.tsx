@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TextShimmer } from "@/components/ui/text-shimmer";
-import { ArrowRight, Clock, Send, Loader2, Code2, MessageCircle, Upload, FileText, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Clock, Send, Loader2, Code2, MessageCircle } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -22,8 +22,6 @@ export default function LearningScreen() {
   const [userMessage, setUserMessage] = useState("");
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [showVisualization, setShowVisualization] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState<{ fileName: string; pageCount?: number; textLength?: number } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -58,12 +56,7 @@ export default function LearningScreen() {
     
     if (sessionData?.uploadedDocument) {
       const doc = sessionData.uploadedDocument as any;
-      setUploadedFile({
-        fileName: doc.fileName,
-        pageCount: doc.pageCount,
-        textLength: doc.extractedText?.length
-      });
-      console.log('[LearningScreen] Loaded uploaded document:', doc.fileName);
+      console.log('[LearningScreen] PDF document loaded for this session:', doc.fileName);
     }
   }, [sessionData]);
 
@@ -101,69 +94,6 @@ export default function LearningScreen() {
       });
     }
   });
-
-  const uploadPdfMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('pdf', file);
-      
-      const response = await fetch(`/api/sessions/${sessionId}/upload-pdf`, {
-        method: 'POST',
-        body: formData,
-        credentials: 'include',
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to upload PDF');
-      }
-      
-      return await response.json();
-    },
-    onSuccess: (data) => {
-      setUploadedFile({
-        fileName: data.fileName,
-        pageCount: data.pageCount,
-        textLength: data.textLength
-      });
-      toast({
-        title: "PDF Uploaded!",
-        description: `${data.fileName} (${data.pageCount} pages) is ready. Ask questions about it!`,
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Upload Error",
-        description: error.message || "Failed to upload PDF. Please try again.",
-        variant: "destructive"
-      });
-    }
-  });
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    
-    if (file.type !== 'application/pdf') {
-      toast({
-        title: "Invalid File",
-        description: "Please upload a PDF file.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    if (file.size > 10 * 1024 * 1024) {
-      toast({
-        title: "File Too Large",
-        description: "Please upload a PDF smaller than 10MB.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    uploadPdfMutation.mutate(file);
-  };
 
   useEffect(() => {
     if (vizError) {
@@ -259,62 +189,6 @@ Make it engaging and easy to understand!`;
 
       <main className="flex-1 overflow-y-auto">
         <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-6 sm:space-y-8">
-        <Card>
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <FileText className="h-5 w-5" />
-                  <h3 className="font-semibold">Study from a PDF</h3>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Upload your textbook, notes, or study materials and ask the AI questions about them
-                </p>
-              </div>
-              {!uploadedFile && (
-                <div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/pdf"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                    data-testid="input-pdf-upload"
-                  />
-                  <Button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadPdfMutation.isPending}
-                    data-testid="button-upload-pdf"
-                    variant="outline"
-                  >
-                    {uploadPdfMutation.isPending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload PDF
-                      </>
-                    )}
-                  </Button>
-                </div>
-              )}
-              {uploadedFile && (
-                <div className="flex items-center gap-2 text-sm bg-muted px-3 py-2 rounded-lg">
-                  <CheckCircle2 className="h-4 w-4 text-green-500" />
-                  <div>
-                    <p className="font-medium" data-testid="text-uploaded-filename">{uploadedFile.fileName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {uploadedFile.pageCount} pages • Ready for questions
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
         <Card className="h-[500px] sm:h-[600px] flex flex-col">
           <CardHeader>
             <div className="flex items-center gap-2">
