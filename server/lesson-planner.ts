@@ -29,9 +29,35 @@ export async function analyzePDFAndCreateLessonPlan(
   pdfText: string,
   userId: string
 ): Promise<LessonPlan> {
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.0-flash-exp",
-    generationConfig: {
+
+  const prompt = `You are an expert educational content designer. Analyze the following PDF content and create a comprehensive, adaptive lesson plan.
+
+**Your goal:** Break down the content into digestible, sequential lessons that build upon each other. Each lesson should be self-contained but connect to the overall learning journey.
+
+**Guidelines:**
+1. **Analyze complexity:** Determine if this is beginner, intermediate, or advanced content
+2. **Optimal chunking:** Create 3-6 lessons (adjust based on content depth)
+3. **Progressive difficulty:** Each lesson should slightly increase in complexity
+4. **Clear objectives:** Define what the student will learn in each lesson
+5. **Estimated time:** Provide realistic time estimates (in minutes) for each lesson
+6. **Prerequisites:** Note what concepts from previous lessons are needed
+
+**PDF Content:**
+${pdfText}
+
+**Create a structured lesson plan that:**
+- Has a clear collection title and description
+- Breaks content into logical, sequential lessons
+- Provides rich, detailed content for each lesson (not just summaries)
+- Identifies learning objectives for each lesson
+- Estimates completion time for the entire collection and each lesson
+- Marks prerequisites for advanced lessons
+
+Return a comprehensive lesson plan in the specified JSON format.`;
+
+  const response = await genAI.models.generateContent({
+    model: "gemini-2.5-flash",
+    config: {
       responseMimeType: "application/json",
       responseSchema: {
         type: "object",
@@ -60,37 +86,22 @@ export async function analyzePDFAndCreateLessonPlan(
         },
         required: ["collectionTitle", "description", "difficulty", "estimatedDuration", "totalLessons", "lessons"]
       }
-    }
+    },
+    contents: prompt
   });
 
-  const prompt = `You are an expert educational content designer. Analyze the following PDF content and create a comprehensive, adaptive lesson plan.
+  let rawJson: string | undefined;
+  if (typeof response.text === 'string') {
+    rawJson = response.text;
+  } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+    rawJson = response.candidates[0].content.parts[0].text;
+  }
 
-**Your goal:** Break down the content into digestible, sequential lessons that build upon each other. Each lesson should be self-contained but connect to the overall learning journey.
+  if (!rawJson) {
+    throw new Error("Empty response from Gemini");
+  }
 
-**Guidelines:**
-1. **Analyze complexity:** Determine if this is beginner, intermediate, or advanced content
-2. **Optimal chunking:** Create 3-6 lessons (adjust based on content depth)
-3. **Progressive difficulty:** Each lesson should slightly increase in complexity
-4. **Clear objectives:** Define what the student will learn in each lesson
-5. **Estimated time:** Provide realistic time estimates (in minutes) for each lesson
-6. **Prerequisites:** Note what concepts from previous lessons are needed
-
-**PDF Content:**
-${pdfText}
-
-**Create a structured lesson plan that:**
-- Has a clear collection title and description
-- Breaks content into logical, sequential lessons
-- Provides rich, detailed content for each lesson (not just summaries)
-- Identifies learning objectives for each lesson
-- Estimates completion time for the entire collection and each lesson
-- Marks prerequisites for advanced lessons
-
-Return a comprehensive lesson plan in the specified JSON format.`;
-
-  const result = await model.generateContent(prompt);
-  const lessonPlan = JSON.parse(result.response.text()) as LessonPlan;
-
+  const lessonPlan = JSON.parse(rawJson) as LessonPlan;
   return lessonPlan;
 }
 
@@ -106,23 +117,6 @@ export async function assessComprehension(
   needsReview: boolean;
   adaptiveRecommendation: string;
 }> {
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.0-flash-exp",
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "object",
-        properties: {
-          comprehensionScore: { type: "number" },
-          comprehensionLevel: { type: "string", enum: ["excellent", "good", "moderate", "needs-review"] },
-          shouldDeepen: { type: "boolean" },
-          needsReview: { type: "boolean" },
-          adaptiveRecommendation: { type: "string" }
-        },
-        required: ["comprehensionScore", "comprehensionLevel", "shouldDeepen", "needsReview", "adaptiveRecommendation"]
-      }
-    }
-  });
 
   const quizSuccessRate = quizResults.length > 0 
     ? (quizResults.filter(r => r.isCorrect).length / quizResults.length) * 100 
@@ -172,9 +166,37 @@ ${JSON.stringify(chatHistory.slice(-3), null, 2)}
 
 Return your analysis in the specified JSON format.`;
 
-  const result = await model.generateContent(prompt);
-  const assessment = JSON.parse(result.response.text());
+  const response = await genAI.models.generateContent({
+    model: "gemini-2.5-flash",
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "object",
+        properties: {
+          comprehensionScore: { type: "number" },
+          comprehensionLevel: { type: "string", enum: ["excellent", "good", "moderate", "needs-review"] },
+          shouldDeepen: { type: "boolean" },
+          needsReview: { type: "boolean" },
+          adaptiveRecommendation: { type: "string" }
+        },
+        required: ["comprehensionScore", "comprehensionLevel", "shouldDeepen", "needsReview", "adaptiveRecommendation"]
+      }
+    },
+    contents: prompt
+  });
 
+  let rawJson: string | undefined;
+  if (typeof response.text === 'string') {
+    rawJson = response.text;
+  } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+    rawJson = response.candidates[0].content.parts[0].text;
+  }
+
+  if (!rawJson) {
+    throw new Error("Empty response from Gemini");
+  }
+
+  const assessment = JSON.parse(rawJson);
   return assessment;
 }
 
@@ -201,12 +223,6 @@ export async function generateAdaptiveLessonAdjustment(
   }>;
   reasoning: string;
 }> {
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.0-flash-exp",
-    generationConfig: {
-      responseMimeType: "application/json"
-    }
-  });
 
   const avgComprehension = performanceData.reduce((sum, p) => sum + p.comprehensionScore, 0) / performanceData.length;
   const needsReviewCount = performanceData.filter(p => p.needsReview).length;
@@ -248,8 +264,25 @@ Return response in this format:
   "reasoning": "Clear explanation of why this adjustment was chosen"
 }`;
 
-  const result = await model.generateContent(prompt);
-  const adjustment = JSON.parse(result.response.text());
+  const response = await genAI.models.generateContent({
+    model: "gemini-2.5-flash",
+    config: {
+      responseMimeType: "application/json"
+    },
+    contents: prompt
+  });
 
+  let rawJson: string | undefined;
+  if (typeof response.text === 'string') {
+    rawJson = response.text;
+  } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+    rawJson = response.candidates[0].content.parts[0].text;
+  }
+
+  if (!rawJson) {
+    throw new Error("Empty response from Gemini");
+  }
+
+  const adjustment = JSON.parse(rawJson);
   return adjustment;
 }
