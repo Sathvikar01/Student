@@ -21,6 +21,7 @@ export default function LearningScreen() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [showVisualization, setShowVisualization] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const hasInitializedRef = useRef(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -49,6 +50,10 @@ export default function LearningScreen() {
   useEffect(() => {
     if (sessionData?.chatHistory && Array.isArray(sessionData.chatHistory)) {
       setChatHistory(sessionData.chatHistory as ChatMessage[]);
+      // Mark as initialized if there's existing chat history
+      if (sessionData.chatHistory.length > 0) {
+        hasInitializedRef.current = true;
+      }
     }
   }, [sessionData]);
 
@@ -102,8 +107,13 @@ export default function LearningScreen() {
   }, [chatHistory]);
 
   useEffect(() => {
-    // Only send initial message if session data has loaded and chat is truly empty
-    if (!isLoadingSession && sessionData && chatHistory.length === 0 && topicTitle && !chatMutation.isPending) {
+    // Only send initial message if:
+    // 1. Session data has loaded
+    // 2. We haven't already initialized this session
+    // 3. Chat is truly empty
+    if (!isLoadingSession && sessionData && !hasInitializedRef.current && chatHistory.length === 0 && topicTitle && !chatMutation.isPending) {
+      hasInitializedRef.current = true;
+      
       const initialMessage = `Please teach me about "${topicTitle}". Structure your explanation as follows:
 
 1. **Analogy**: Start with a simple analogy to help me understand
@@ -180,27 +190,35 @@ Make it engaging and easy to understand!`;
                     <p className="text-sm mt-1">Ask anything about {topicTitle}</p>
                   </div>
                 )}
-                {chatHistory.map((msg, idx) => (
-                  <div
-                    key={idx}
-                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    data-testid={`message-${msg.role}-${idx}`}
-                  >
+                {chatHistory
+                  .filter((msg) => {
+                    // Hide the initial system prompt (only show the AI's response)
+                    if (msg.role === 'user' && msg.content.includes('Please teach me about') && msg.content.includes('Structure your explanation')) {
+                      return false;
+                    }
+                    return true;
+                  })
+                  .map((msg, idx) => (
                     <div
-                      className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                        msg.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted'
-                      }`}
+                      key={idx}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                      data-testid={`message-${msg.role}-${idx}`}
                     >
-                      <div className="text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                          {msg.content}
-                        </ReactMarkdown>
+                      <div
+                        className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                          msg.role === 'user'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted'
+                        }`}
+                      >
+                        <div className="text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {msg.content}
+                          </ReactMarkdown>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
                 {chatMutation.isPending && (
                   <div className="flex justify-start">
                     <div className="bg-muted rounded-lg px-4 py-2">
