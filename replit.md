@@ -10,8 +10,14 @@ This is an adaptive learning platform designed to teach any subject through inte
 3. Optionally, student can view an AI-generated interactive visualization of the topic
 4. System tracks engagement and learning behavior
 5. AI automatically generates a customized quiz based on the learning session
-6. After quiz, student chooses to either review AI-generated flashcards or return to dashboard
-7. System tracks mastery scoring and provides personalized recommendations
+6. After quiz completion, **Quiz Review Mode** displays detailed feedback:
+   - Shows all questions with visual highlighting
+   - Correct answers highlighted in green with checkmark icons
+   - User's incorrect answers highlighted in red with X icons
+   - Displays AI-generated explanations for every question
+   - Helps students understand mistakes and reinforce learning
+7. After review, student chooses to either review AI-generated flashcards or return to dashboard
+8. System tracks mastery scoring and provides personalized recommendations
 
 **Key Design Philosophy:** Start with conversational learning (Explainer Agent) first, then optionally enhance with visual learning. This reduces decision friction and ensures all students get text-based explanations, with visualizations available as supplementary learning tools.
 
@@ -28,10 +34,17 @@ Preferred communication style: Simple, everyday language.
 **UI Component System:** shadcn/ui components built on Radix UI primitives with Tailwind CSS for styling. The design follows a "New York" style variant with custom theming that supports both light and dark modes.
 
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
-- Topic input (root page) → Learning screen (Explainer chat) → Optional visualization → Quiz → Results → User choice: Flashcards OR Dashboard
+- Topic input (root page) → Learning screen (Explainer chat) → Optional visualization → Quiz → Results (with Quiz Review Mode) → User choice: Flashcards OR Dashboard
 - Alternative navigation: Dashboard → Browse topics → Learn → Quiz
 
 **Note:** The landing page and mode selection have been removed to reduce friction. Users land directly on topic input, and learning always starts with the Explainer Agent (AI chat). Visualizations are optional and generated on-demand when the student clicks "View Visualization".
+
+**Quiz Review Mode:** After quiz completion, the Results screen displays a comprehensive review showing:
+- All questions with their complete option sets
+- Visual highlighting: Green backgrounds for correct answers, red for user's incorrect choices
+- AI-generated explanations for every question to reinforce learning
+- Interactive icons (checkmarks/X marks) for quick visual feedback
+- Scrollable layout supporting detailed review of all questions
 
 **State Management:**
 - TanStack Query (React Query) for server state management and caching
