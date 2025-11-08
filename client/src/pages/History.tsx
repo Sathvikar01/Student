@@ -140,12 +140,15 @@ export default function History() {
                             View Chat History
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-4xl max-h-[80vh]">
+                        <DialogContent className="max-w-4xl max-h-[80vh]" aria-describedby="chat-history-description">
                           <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                               <Sparkles className="h-5 w-5 text-primary" />
                               Chat History: {session.topicTitle}
                             </DialogTitle>
+                            <p id="chat-history-description" className="sr-only">
+                              View the complete conversation history for this learning session
+                            </p>
                           </DialogHeader>
                           <ScrollArea className="h-[60vh] pr-4">
                             <div className="space-y-4">
@@ -194,12 +197,15 @@ export default function History() {
                             View Visualization
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-6xl max-h-[90vh]">
+                        <DialogContent className="max-w-6xl max-h-[90vh]" aria-describedby="visualization-description">
                           <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                               <Code2 className="h-5 w-5 text-primary" />
                               Visualization: {session.topicTitle}
                             </DialogTitle>
+                            <p id="visualization-description" className="sr-only">
+                              Interactive visualization generated for this learning topic
+                            </p>
                           </DialogHeader>
                           <div className="space-y-4">
                             <div className="bg-muted p-4 rounded-lg">
