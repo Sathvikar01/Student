@@ -21,7 +21,6 @@ export default function LearningScreen() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [showVisualization, setShowVisualization] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const hasInitializedRef = useRef(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -50,10 +49,6 @@ export default function LearningScreen() {
   useEffect(() => {
     if (sessionData?.chatHistory && Array.isArray(sessionData.chatHistory)) {
       setChatHistory(sessionData.chatHistory as ChatMessage[]);
-      // Mark as initialized if there's existing chat history
-      if (sessionData.chatHistory.length > 0) {
-        hasInitializedRef.current = true;
-      }
     }
   }, [sessionData]);
 
@@ -109,12 +104,24 @@ export default function LearningScreen() {
   useEffect(() => {
     // Only send initial message if:
     // 1. Session data has loaded
-    // 2. We haven't already initialized this session
-    // 3. Chat is truly empty
-    if (!isLoadingSession && sessionData && !hasInitializedRef.current && chatHistory.length === 0 && topicTitle && !chatMutation.isPending) {
-      hasInitializedRef.current = true;
+    // 2. We haven't checked yet (check sessionStorage to persist across component mounts)
+    // 3. Server's chat history is truly empty
+    if (!isLoadingSession && sessionData && sessionId && topicTitle && !chatMutation.isPending) {
+      // Use sessionStorage to track if we've already checked this session
+      const storageKey = `initialMessage_${sessionId}`;
+      const hasChecked = sessionStorage.getItem(storageKey);
       
-      const initialMessage = `Please teach me about "${topicTitle}". Structure your explanation as follows:
+      if (!hasChecked) {
+        // Mark that we've checked to prevent future checks (persists across navigation)
+        sessionStorage.setItem(storageKey, 'true');
+        
+        // Check if the server already has chat history
+        const serverChatHistory = sessionData.chatHistory as ChatMessage[] | undefined;
+        const hasExistingChat = serverChatHistory && serverChatHistory.length > 0;
+        
+        // Only send the initial message if there's no existing chat on the server
+        if (!hasExistingChat) {
+          const initialMessage = `Please teach me about "${topicTitle}". Structure your explanation as follows:
 
 1. **Analogy**: Start with a simple analogy to help me understand
 2. **Explanation**: Explain what it is clearly and concisely
@@ -123,12 +130,14 @@ export default function LearningScreen() {
 5. **TL;DR**: Summarize the key points in 2-3 sentences
 
 Make it engaging and easy to understand!`;
-      
-      setTimeout(() => {
-        chatMutation.mutate(initialMessage);
-      }, 500);
+          
+          setTimeout(() => {
+            chatMutation.mutate(initialMessage);
+          }, 500);
+        }
+      }
     }
-  }, [isLoadingSession, sessionData, chatHistory.length, topicTitle]);
+  }, [isLoadingSession, sessionData, sessionId, topicTitle]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
