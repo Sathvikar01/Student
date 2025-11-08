@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { Quiz, QuizQuestion, QuizAnswer, LearningSession } from "@shared/schema";
 
 export default function QuizScreen() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { sessionId, topicTitle } = useSession();
   const { toast } = useToast();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -24,22 +24,27 @@ export default function QuizScreen() {
   const [questionStartTime, setQuestionStartTime] = useState(Date.now());
   const [quizStartTime] = useState(Date.now());
 
-  if (!sessionId) {
-    useEffect(() => {
+  const isRetry = location.includes('retry=true');
+
+  useEffect(() => {
+    if (!sessionId) {
       setLocation('/');
-    }, [setLocation]);
-    return null;
-  }
+    }
+  }, [sessionId, setLocation]);
 
   const { data: session } = useQuery<LearningSession>({
     queryKey: ['/api/sessions', sessionId],
     enabled: !!sessionId
   });
 
+  if (!sessionId) {
+    return null;
+  }
+
   const { data: quiz, isLoading: isGenerating, error } = useQuery<Quiz>({
-    queryKey: ['/api/sessions', sessionId, 'generate-quiz'],
+    queryKey: ['/api/sessions', sessionId, 'generate-quiz', isRetry ? 'retry' : 'normal'],
     queryFn: async () => {
-      const response = await apiRequest('POST', `/api/sessions/${sessionId}/generate-quiz`, undefined);
+      const response = await apiRequest('POST', `/api/sessions/${sessionId}/generate-quiz`, { force: isRetry });
       return await response.json() as Quiz;
     },
     retry: 1

@@ -41,7 +41,7 @@ export default function ResultsScreen() {
   const { topicTitle, sessionId } = useSession();
   const [results, setResults] = useState<QuizResults | null>(null);
   const [isExplainerOpen, setIsExplainerOpen] = useState(false);
-  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [explainerChatHistory, setExplainerChatHistory] = useState<ChatMessage[]>([]);
   const [userMessage, setUserMessage] = useState("");
   const chatEndRef = useRef<HTMLDivElement>(null);
 
@@ -56,27 +56,40 @@ export default function ResultsScreen() {
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatHistory]);
+  }, [explainerChatHistory]);
 
-  const chatMutation = useMutation({
+  const explainerChatMutation = useMutation({
     mutationFn: async (message: string) => {
       if (!sessionId) throw new Error('No session ID');
-      const response = await apiRequest('POST', `/api/sessions/${sessionId}/chat`, { message });
-      return await response.json() as { message: ChatMessage; history: ChatMessage[] };
+      const response = await apiRequest('POST', `/api/sessions/${sessionId}/explainer-chat`, { 
+        message,
+        history: explainerChatHistory 
+      });
+      return await response.json() as { response: string };
     },
-    onSuccess: (data) => {
-      setChatHistory(data.history);
+    onSuccess: (data, message) => {
+      setExplainerChatHistory(prev => [
+        ...prev,
+        { role: 'user' as const, content: message, timestamp: Date.now() },
+        { role: 'assistant' as const, content: data.response, timestamp: Date.now() }
+      ]);
       setUserMessage("");
     },
     onError: (error) => {
-      console.error('Chat error:', error);
+      console.error('Explainer chat error:', error);
     }
   });
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userMessage.trim() || chatMutation.isPending) return;
-    chatMutation.mutate(userMessage);
+    if (!userMessage.trim() || explainerChatMutation.isPending) return;
+    explainerChatMutation.mutate(userMessage);
+  };
+
+  const handleCloseExplainer = () => {
+    setIsExplainerOpen(false);
+    setExplainerChatHistory([]);
+    setUserMessage("");
   };
 
   if (!results) {
@@ -86,48 +99,49 @@ export default function ResultsScreen() {
   const questions = results.questions;
 
   const handleOpenExplainer = async () => {
+    setExplainerChatHistory([]);
     setIsExplainerOpen(true);
     
-    if (chatHistory.length === 0 && results) {
-      const wrongAnswers = results.attempt.answers.filter(a => !a.isCorrect);
+    const wrongAnswers = results.attempt.answers.filter(a => !a.isCorrect);
+    
+    let contextMessage = `I just completed a quiz on "${topicTitle}" and got ${results.score}% mastery score (${results.accuracyScore}% accuracy, ${results.confidenceScore}% confidence, ${results.speedScore}% speed). I answered ${results.correctCount}/${results.totalQuestions} questions correctly.\n\n`;
+    
+    if (wrongAnswers.length > 0) {
+      contextMessage += `Here are the ${wrongAnswers.length} question${wrongAnswers.length > 1 ? 's' : ''} I got wrong:\n\n`;
       
-      let contextMessage = `I just completed a quiz on "${topicTitle}" and got ${results.score}% mastery score (${results.accuracyScore}% accuracy, ${results.confidenceScore}% confidence, ${results.speedScore}% speed). I answered ${results.correctCount}/${results.totalQuestions} questions correctly.\n\n`;
-      
-      if (wrongAnswers.length > 0) {
-        contextMessage += `Here are the ${wrongAnswers.length} question${wrongAnswers.length > 1 ? 's' : ''} I got wrong:\n\n`;
-        
-        wrongAnswers.forEach((answer, idx) => {
-          const question = questions?.find(q => q.id === answer.questionId);
-          if (question) {
-            contextMessage += `Question ${questions.indexOf(question) + 1}: ${question.question}\n`;
-            contextMessage += `Options: ${question.options.join(', ')}\n`;
-            contextMessage += `My answer: ${answer.selectedAnswer}\n`;
-            contextMessage += `Correct answer: ${question.correctAnswer}\n`;
-            contextMessage += `My confidence: ${answer.confidence}%\n`;
-            contextMessage += `Time spent: ${answer.timeSpent} seconds\n`;
-            if (question.explanation) {
-              contextMessage += `Explanation: ${question.explanation}\n`;
-            }
-            contextMessage += '\n';
+      wrongAnswers.forEach((answer, idx) => {
+        const question = questions?.find(q => q.id === answer.questionId);
+        if (question) {
+          contextMessage += `Question ${questions.indexOf(question) + 1}: ${question.question}\n`;
+          contextMessage += `Options: ${question.options.join(', ')}\n`;
+          contextMessage += `My answer: ${answer.selectedAnswer}\n`;
+          contextMessage += `Correct answer: ${question.correctAnswer}\n`;
+          contextMessage += `My confidence: ${answer.confidence}%\n`;
+          contextMessage += `Time spent: ${answer.timeSpent} seconds\n`;
+          if (question.explanation) {
+            contextMessage += `Explanation: ${question.explanation}\n`;
           }
-        });
-        
-        contextMessage += `Can you help me understand what I got wrong and how to approach these concepts correctly?`;
-      } else {
-        contextMessage += `I got all questions correct! Here's a summary:\n\n`;
-        results.attempt.answers.forEach((answer, idx) => {
-          const question = questions?.[idx];
-          if (question) {
-            contextMessage += `Q${idx + 1}: ${question.question}\n`;
-            contextMessage += `My answer: ${answer.selectedAnswer} ✓\n`;
-            contextMessage += `Confidence: ${answer.confidence}%\n\n`;
-          }
-        });
-        contextMessage += `Can you help me deepen my understanding of these concepts?`;
-      }
+          contextMessage += '\n';
+        }
+      });
       
-      chatMutation.mutate(contextMessage);
+      contextMessage += `Can you help me understand what I got wrong and how to approach these concepts correctly?`;
+    } else {
+      contextMessage += `I got all questions correct! Here's a summary:\n\n`;
+      results.attempt.answers.forEach((answer, idx) => {
+        const question = questions?.[idx];
+        if (question) {
+          contextMessage += `Q${idx + 1}: ${question.question}\n`;
+          contextMessage += `My answer: ${answer.selectedAnswer} ✓\n`;
+          contextMessage += `Confidence: ${answer.confidence}%\n\n`;
+        }
+      });
+      contextMessage += `Can you help me deepen my understanding of these concepts?`;
     }
+    
+    setTimeout(() => {
+      explainerChatMutation.mutate(contextMessage);
+    }, 300);
   };
 
   const masteryDisplay = results.masteryLevel === "excellent" ? "Excellent!" : 
@@ -329,9 +343,8 @@ export default function ResultsScreen() {
                 size="lg" 
                 className="border-2 border-purple-200 dark:border-purple-900 text-purple-600 dark:text-purple-400"
                 onClick={() => {
-                  // Clear results and reload quiz
                   sessionStorage.removeItem('quizResults');
-                  setLocation('/quiz');
+                  setLocation('/quiz-screen?retry=true');
                 }}
                 data-testid="button-retry"
               >
@@ -354,8 +367,8 @@ export default function ResultsScreen() {
       </main>
 
       {/* AI Explainer Dialog */}
-      <Dialog open={isExplainerOpen} onOpenChange={setIsExplainerOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
+      <Dialog open={isExplainerOpen} onOpenChange={handleCloseExplainer}>
+        <DialogContent className="max-w-3xl h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MessageCircle className="h-5 w-5" />
@@ -368,14 +381,14 @@ export default function ResultsScreen() {
 
           <ScrollArea className="flex-1 pr-4">
             <div className="space-y-4 py-4">
-              {chatHistory.length === 0 && !chatMutation.isPending && (
+              {explainerChatHistory.length === 0 && !explainerChatMutation.isPending && (
                 <div className="text-center py-8 text-muted-foreground">
                   <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
                   <p>Ask me anything about your quiz results!</p>
                 </div>
               )}
 
-              {chatHistory.map((msg, idx) => (
+              {explainerChatHistory.map((msg, idx) => (
                 <div
                   key={idx}
                   className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
@@ -393,7 +406,7 @@ export default function ResultsScreen() {
                 </div>
               ))}
 
-              {chatMutation.isPending && (
+              {explainerChatMutation.isPending && (
                 <div className="flex justify-start">
                   <div className="max-w-[80%] rounded-lg p-4 bg-muted">
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -410,12 +423,12 @@ export default function ResultsScreen() {
               value={userMessage}
               onChange={(e) => setUserMessage(e.target.value)}
               placeholder="Ask about specific questions..."
-              disabled={chatMutation.isPending}
+              disabled={explainerChatMutation.isPending}
               data-testid="input-explainer-message"
             />
             <Button
               type="submit"
-              disabled={!userMessage.trim() || chatMutation.isPending}
+              disabled={!userMessage.trim() || explainerChatMutation.isPending}
               data-testid="button-send-explainer"
             >
               <Send className="h-4 w-4" />

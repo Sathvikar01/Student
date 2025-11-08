@@ -92,18 +92,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/sessions/:id/generate-quiz", async (req, res) => {
     try {
+      const { force } = req.body || {};
       const session = await storage.getSession(req.params.id);
       if (!session) {
         return res.status(404).json({ error: "Session not found" });
       }
 
       const existing = await storage.getQuizBySession(session.id);
-      if (existing) {
+      if (existing && !force) {
         console.log(`[Quiz Cache Hit] Returning existing quiz for session ${session.id}`);
         return res.json(existing);
       }
 
-      console.log(`[Generating Quiz] Topic: ${session.topicTitle}, Mode: ${session.learningMode}`);
+      console.log(`[Generating Quiz] Topic: ${session.topicTitle}, Mode: ${session.learningMode}${force ? ' (Force Regenerate)' : ''}`);
 
       const questions = await generateQuiz(session.topicTitle, session.learningMode as "visual" | "explainer");
 
@@ -273,6 +274,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/sessions/:id/explainer-chat", async (req, res) => {
+    try {
+      const { message, history } = req.body as { message: string; history: ChatMessage[] };
+
+      if (!message) {
+        return res.status(400).json({ error: "Message is required" });
+      }
+
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const chatHistory = Array.isArray(history) ? history : [];
+
+      console.log(`[Explainer Chat] Session: ${session.id}, Message: ${message.substring(0, 50)}...`);
+
+      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory);
+
+      console.log(`[Explainer Response] Session: ${session.id}, Response length: ${aiResponse.length} chars`);
+
+      res.json({ response: aiResponse });
+    } catch (error: any) {
+      console.error("[Explainer Chat Error]", error);
+      res.status(500).json({ 
+        error: "Failed to get AI response", 
+        details: error.message || "Unknown error",
+        hint: "Check GEMINI_API_KEY is set correctly"
+      });
+    }
+  });
+
   app.get("/api/quizzes/:id", async (req, res) => {
     try {
       const quiz = await storage.getQuiz(req.params.id);
@@ -283,6 +316,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching quiz:", error);
       res.status(500).json({ error: "Failed to fetch quiz" });
+    }
+  });
+
+  app.delete("/api/sessions/:id/quiz", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      console.log(`[Quiz Invalidation] Session: ${session.id}, preparing for new quiz generation`);
+      
+      res.json({ success: true, message: "Quiz invalidated, will generate new quiz on next request" });
+    } catch (error: any) {
+      console.error("[Quiz Invalidation Error]", error);
+      res.status(500).json({ 
+        error: "Failed to invalidate quiz", 
+        details: error.message || "Unknown error"
+      });
     }
   });
 

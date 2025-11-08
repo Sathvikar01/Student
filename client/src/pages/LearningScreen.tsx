@@ -100,6 +100,23 @@ export default function LearningScreen() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatHistory]);
 
+  useEffect(() => {
+    if (chatHistory.length === 0 && topicTitle && !chatMutation.isPending) {
+      const initialMessage = `Please teach me about "${topicTitle}". Structure your explanation as follows:
+
+1. **Analogy**: Start with a simple analogy to help me understand
+2. **Explanation**: Explain what it is clearly and concisely
+3. **Real-Life Example**: Provide a practical, real-world example
+4. **TL;DR**: Summarize the key points in 2-3 sentences
+
+Make it engaging and easy to understand!`;
+      
+      setTimeout(() => {
+        chatMutation.mutate(initialMessage);
+      }, 500);
+    }
+  }, [chatHistory.length, topicTitle]);
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -202,26 +219,48 @@ export default function LearningScreen() {
                 <div ref={chatEndRef} />
               </div>
             </ScrollArea>
-            <form onSubmit={handleSendMessage} className="flex gap-2">
-              <Input
-                value={userMessage}
-                onChange={(e) => setUserMessage(e.target.value)}
-                placeholder="Ask a question..."
-                disabled={chatMutation.isPending}
-                data-testid="input-chat-message"
-              />
-              <Button
-                type="submit"
-                disabled={!userMessage.trim() || chatMutation.isPending}
-                data-testid="button-send-message"
-              >
-                {chatMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
-            </form>
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setLocation('/flashcards')}
+                  data-testid="button-quick-flashcards"
+                >
+                  View Flashcards
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setLocation('/quiz-screen')}
+                  data-testid="button-quick-quiz"
+                >
+                  Take Quiz
+                </Button>
+              </div>
+              <form onSubmit={handleSendMessage} className="flex gap-2">
+                <Input
+                  value={userMessage}
+                  onChange={(e) => setUserMessage(e.target.value)}
+                  placeholder="Ask a follow-up question..."
+                  disabled={chatMutation.isPending}
+                  data-testid="input-chat-message"
+                />
+                <Button
+                  type="submit"
+                  disabled={!userMessage.trim() || chatMutation.isPending}
+                  data-testid="button-send-message"
+                >
+                  {chatMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
+                </Button>
+              </form>
+            </div>
           </CardContent>
         </Card>
 
@@ -263,7 +302,7 @@ export default function LearningScreen() {
                 </p>
               )}
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               {isLoadingViz ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4" data-testid="loader-generating">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -271,15 +310,34 @@ export default function LearningScreen() {
                   <p className="text-sm text-muted-foreground">Using Gemini 2.5 Pro to create custom code</p>
                 </div>
               ) : visualization ? (
-                <div className="border rounded-lg overflow-hidden" data-testid="visualization-container">
-                  <iframe
-                    srcDoc={visualization.code}
-                    sandbox="allow-scripts"
-                    className="w-full h-[600px]"
-                    title="Algorithm Visualization"
-                    data-testid="visualization-iframe"
-                  />
-                </div>
+                <>
+                  <div className="border rounded-lg overflow-hidden" data-testid="visualization-container">
+                    <iframe
+                      srcDoc={visualization.code}
+                      sandbox="allow-scripts"
+                      className="w-full h-[600px]"
+                      title="Algorithm Visualization"
+                      data-testid="visualization-iframe"
+                    />
+                  </div>
+                  <div className="flex gap-3 pt-4 border-t">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setLocation('/flashcards')}
+                      data-testid="button-viz-flashcards"
+                    >
+                      View Flashcards
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      onClick={() => setLocation('/quiz-screen')}
+                      data-testid="button-viz-quiz"
+                    >
+                      Take Quiz
+                    </Button>
+                  </div>
+                </>
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
                   Unable to load visualization
