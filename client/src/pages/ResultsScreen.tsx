@@ -252,24 +252,27 @@ export default function ResultsScreen() {
             </Card>
           </div>
 
-          {/* Results Breakdown */}
+          {/* Quiz Review Mode - Detailed Breakdown */}
           <div className="space-y-4">
-            <h2 className="text-xl font-bold font-heading">Results Breakdown:</h2>
+            <h2 className="text-xl font-bold font-heading">Quiz Review - All Questions</h2>
             
-            <div className="space-y-3">
+            <div className="space-y-4">
               {results.attempt.answers.map((answer, index) => {
                 const question = questions?.[index];
                 const isCorrect = answer.isCorrect;
+                
+                if (!question) return null;
                 
                 return (
                   <Card 
                     key={answer.questionId} 
                     className={`border-2 ${isCorrect ? 'bg-green-50/50 dark:bg-green-950/20 border-green-200 dark:border-green-900' : 'bg-red-50/50 dark:bg-red-950/20 border-red-200 dark:border-red-900'}`}
+                    data-testid={`review-question-${index}`}
                   >
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-4">
                         <CardTitle className="text-base font-semibold flex-1">
-                          Q{index + 1}: {question?.question || "Question"}
+                          Q{index + 1}: {question.question}
                         </CardTitle>
                         {isCorrect ? (
                           <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0" />
@@ -290,18 +293,63 @@ export default function ResultsScreen() {
                         </Badge>
                       </div>
                     </CardHeader>
-                    {!isCorrect && question && (
-                      <CardContent className="pt-0 space-y-2">
-                        <div>
-                          <span className="text-sm font-medium">Your answer: </span>
-                          <span className="text-sm">{answer.selectedAnswer}</span>
+                    
+                    <CardContent className="pt-0 space-y-4">
+                      {/* All Options with Highlighting */}
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-muted-foreground">Options:</p>
+                        <div className="space-y-2">
+                          {question.options.map((option, optionIndex) => {
+                            const isUserAnswer = option === answer.selectedAnswer;
+                            const isCorrectAnswer = option === question.correctAnswer;
+                            
+                            let optionClass = "bg-secondary text-secondary-foreground border border-secondary-border";
+                            let icon = null;
+                            
+                            if (isCorrectAnswer && isUserAnswer && isCorrect) {
+                              // User selected correct answer
+                              optionClass = "bg-green-600/10 text-green-700 dark:text-green-300 border border-green-600/30";
+                              icon = <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />;
+                            } else if (isCorrectAnswer) {
+                              // Correct answer (not selected by user or user was wrong)
+                              optionClass = "bg-green-600/10 text-green-700 dark:text-green-300 border border-green-600/30";
+                              icon = <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />;
+                            } else if (isUserAnswer && !isCorrect) {
+                              // User's incorrect answer
+                              optionClass = "bg-red-600/10 text-red-700 dark:text-red-300 border border-red-600/30";
+                              icon = <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />;
+                            }
+                            
+                            return (
+                              <div
+                                key={optionIndex}
+                                className={`flex items-center gap-3 p-3 rounded-md ${optionClass}`}
+                                data-testid={`option-${index}-${optionIndex}`}
+                              >
+                                {icon}
+                                <span className="flex-1 text-sm">{option}</span>
+                                {isUserAnswer && (
+                                  <Badge variant="secondary" className="text-xs">Your Answer</Badge>
+                                )}
+                                {isCorrectAnswer && (
+                                  <Badge variant="secondary" className="text-xs bg-green-600/20 text-green-700 dark:text-green-300 border-0">Correct</Badge>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
-                        <div>
-                          <span className="text-sm font-medium text-green-600 dark:text-green-400">Correct answer: </span>
-                          <span className="text-sm text-green-600 dark:text-green-400">{question.correctAnswer}</span>
+                      </div>
+                      
+                      {/* Explanation */}
+                      {question.explanation && (
+                        <div className="bg-muted/60 rounded-md p-4 space-y-1">
+                          <p className="text-sm font-semibold">Explanation:</p>
+                          <p className="text-sm text-muted-foreground" data-testid={`explanation-${index}`}>
+                            {question.explanation}
+                          </p>
                         </div>
-                      </CardContent>
-                    )}
+                      )}
+                    </CardContent>
                   </Card>
                 );
               })}
