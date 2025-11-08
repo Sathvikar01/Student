@@ -1,8 +1,10 @@
 export async function extractTextFromPDF(buffer: Buffer): Promise<string> {
   try {
     const { PDFParse } = await import('pdf-parse');
-    const data = await (PDFParse as any)(buffer);
-    return data.text || '';
+    const parser = new PDFParse({ data: buffer });
+    const result = await parser.getText();
+    await parser.destroy();
+    return result.text || '';
   } catch (error) {
     console.error('PDF parsing error:', error);
     throw new Error(`Failed to extract text from PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
