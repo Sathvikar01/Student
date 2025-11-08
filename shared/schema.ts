@@ -23,6 +23,8 @@ export const learningSessions = pgTable("learning_sessions", {
   topicId: varchar("topic_id"),
   topicTitle: text("topic_title").notNull(),
   learningMode: text("learning_mode").notNull(),
+  collectionId: varchar("collection_id"),
+  lessonId: varchar("lesson_id"),
   startedAt: timestamp("started_at").notNull().defaultNow(),
   completedAt: timestamp("completed_at"),
   timeSpent: integer("time_spent").notNull().default(0),
@@ -35,6 +37,7 @@ export const learningSessions = pgTable("learning_sessions", {
 export const quizzes = pgTable("quizzes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   sessionId: varchar("session_id").notNull(),
+  lessonId: varchar("lesson_id"),
   questions: jsonb("questions").notNull(),
   generatedAt: timestamp("generated_at").notNull().defaultNow(),
 });
@@ -57,6 +60,7 @@ export const quizAttempts = pgTable("quiz_attempts", {
 export const flashcards = pgTable("flashcards", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   sessionId: varchar("session_id").notNull(),
+  lessonId: varchar("lesson_id"),
   cards: jsonb("cards").notNull(),
   generatedAt: timestamp("generated_at").notNull().defaultNow(),
 });
@@ -70,6 +74,74 @@ export const studentProfiles = pgTable("student_profiles", {
   topicsCompleted: jsonb("topics_completed").notNull().default([]),
   weakAreas: jsonb("weak_areas").notNull().default([]),
   lastActiveAt: timestamp("last_active_at").notNull().defaultNow(),
+});
+
+export const collections = pgTable("collections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  fileName: text("file_name").notNull(),
+  fileContent: text("file_content").notNull(),
+  totalLessons: integer("total_lessons").notNull(),
+  estimatedDuration: integer("estimated_duration"),
+  difficulty: text("difficulty"),
+  status: text("status").notNull().default("active"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const lessons = pgTable("lessons", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  collectionId: varchar("collection_id").notNull(),
+  lessonNumber: integer("lesson_number").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  objectives: jsonb("objectives").notNull().default([]),
+  estimatedDuration: integer("estimated_duration"),
+  difficulty: text("difficulty"),
+  prerequisites: jsonb("prerequisites").notNull().default([]),
+  status: text("status").notNull().default("active"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const userLessonProgress = pgTable("user_lesson_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  collectionId: varchar("collection_id").notNull(),
+  lessonId: varchar("lesson_id").notNull(),
+  status: text("status").notNull().default("not_started"),
+  currentSessionId: varchar("current_session_id"),
+  completedAt: timestamp("completed_at"),
+  timeSpent: integer("time_spent").notNull().default(0),
+  attemptsCount: integer("attempts_count").notNull().default(0),
+  comprehensionScore: integer("comprehension_score"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const interactionEvents = pgTable("interaction_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  sessionId: varchar("session_id").notNull(),
+  lessonId: varchar("lesson_id"),
+  eventType: text("event_type").notNull(),
+  eventData: jsonb("event_data").notNull().default({}),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const performanceMetrics = pgTable("performance_metrics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull(),
+  lessonId: varchar("lesson_id").notNull(),
+  avgTimePerQuestion: integer("avg_time_per_question"),
+  quizSuccessRate: integer("quiz_success_rate"),
+  chatEngagement: integer("chat_engagement"),
+  comprehensionLevel: text("comprehension_level"),
+  adaptiveRecommendation: text("adaptive_recommendation"),
+  shouldDeepen: integer("should_deepen").notNull().default(0),
+  needsReview: integer("needs_review").notNull().default(0),
+  calculatedAt: timestamp("calculated_at").notNull().defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -105,6 +177,40 @@ export const insertStudentProfileSchema = createInsertSchema(studentProfiles).om
   lastActiveAt: true
 });
 
+export const insertCollectionSchema = createInsertSchema(collections).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  status: true
+});
+
+export const insertLessonSchema = createInsertSchema(lessons).omit({
+  id: true,
+  createdAt: true,
+  status: true
+});
+
+export const insertUserLessonProgressSchema = createInsertSchema(userLessonProgress).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  status: true,
+  timeSpent: true,
+  attemptsCount: true
+});
+
+export const insertInteractionEventSchema = createInsertSchema(interactionEvents).omit({
+  id: true,
+  timestamp: true
+});
+
+export const insertPerformanceMetricsSchema = createInsertSchema(performanceMetrics).omit({
+  id: true,
+  calculatedAt: true,
+  shouldDeepen: true,
+  needsReview: true
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
@@ -125,6 +231,21 @@ export type Flashcard = typeof flashcards.$inferSelect;
 
 export type InsertStudentProfile = z.infer<typeof insertStudentProfileSchema>;
 export type StudentProfile = typeof studentProfiles.$inferSelect;
+
+export type InsertCollection = z.infer<typeof insertCollectionSchema>;
+export type Collection = typeof collections.$inferSelect;
+
+export type InsertLesson = z.infer<typeof insertLessonSchema>;
+export type Lesson = typeof lessons.$inferSelect;
+
+export type InsertUserLessonProgress = z.infer<typeof insertUserLessonProgressSchema>;
+export type UserLessonProgress = typeof userLessonProgress.$inferSelect;
+
+export type InsertInteractionEvent = z.infer<typeof insertInteractionEventSchema>;
+export type InteractionEvent = typeof interactionEvents.$inferSelect;
+
+export type InsertPerformanceMetrics = z.infer<typeof insertPerformanceMetricsSchema>;
+export type PerformanceMetrics = typeof performanceMetrics.$inferSelect;
 
 export interface QuizQuestion {
   id: string;
