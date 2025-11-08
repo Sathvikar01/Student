@@ -99,6 +99,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const existing = await storage.getQuizBySession(session.id);
       if (existing) {
+        console.log(`[Quiz Cache Hit] Returning existing quiz for session ${session.id}`);
         return res.json(existing);
       }
 
@@ -114,9 +115,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[Quiz Generated] ID: ${quiz.id}, Questions: ${questions.length}`);
 
       res.json(quiz);
-    } catch (error) {
-      console.error("Error generating quiz:", error);
-      res.status(500).json({ error: "Failed to generate quiz" });
+    } catch (error: any) {
+      console.error("[Quiz Generation Error]", error);
+      res.status(500).json({ 
+        error: "Failed to generate quiz", 
+        details: error.message || "Unknown error",
+        hint: "Check GEMINI_API_KEY is set correctly"
+      });
     }
   });
 
@@ -129,6 +134,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const existing = await storage.getFlashcardsBySession(session.id);
       if (existing) {
+        console.log(`[Flashcard Cache Hit] Returning existing flashcards for session ${session.id}`);
         return res.json(existing);
       }
 
@@ -144,9 +150,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`[Flashcards Generated] ID: ${flashcards.id}, Cards: ${cards.length}`);
 
       res.json(flashcards);
-    } catch (error) {
-      console.error("Error generating flashcards:", error);
-      res.status(500).json({ error: "Failed to generate flashcards" });
+    } catch (error: any) {
+      console.error("[Flashcard Generation Error]", error);
+      res.status(500).json({ 
+        error: "Failed to generate flashcards", 
+        details: error.message || "Unknown error",
+        hint: "Check GEMINI_API_KEY is set correctly"
+      });
     }
   });
 

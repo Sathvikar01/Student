@@ -72,13 +72,33 @@ Respond with JSON in this exact format:
       contents: `Generate ${questionCount} quiz questions for: ${topicTitle}`
     });
 
-    const rawJson = response.text;
+    console.log('[Gemini] Response structure:', JSON.stringify(Object.keys(response), null, 2));
+    
+    let rawJson: string | undefined;
+    
+    if (typeof response.text === 'function') {
+      rawJson = await response.text();
+    } else if (typeof response.text === 'string') {
+      rawJson = response.text;
+    } else if (response.response?.text) {
+      if (typeof response.response.text === 'function') {
+        rawJson = await response.response.text();
+      } else {
+        rawJson = response.response.text;
+      }
+    } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+      rawJson = response.candidates[0].content.parts[0].text;
+    }
+    
+    console.log('[Gemini] Raw JSON response:', rawJson);
     
     if (!rawJson) {
-      throw new Error("Empty response from Gemini");
+      console.error('[Gemini] Response object:', JSON.stringify(response, null, 2));
+      throw new Error("Empty response from Gemini - unable to extract text");
     }
 
     const data = JSON.parse(rawJson);
+    console.log('[Gemini] Parsed quiz data:', data.questions?.length || 0, 'questions');
     return data.questions as QuizQuestion[];
   } catch (error) {
     console.error("Failed to generate quiz:", error);
@@ -141,13 +161,31 @@ Respond with JSON in this exact format:
       contents: `Generate ${cardCount} flashcards for: ${topicTitle}`
     });
 
-    const rawJson = response.text;
+    let rawJson: string | undefined;
+    
+    if (typeof response.text === 'function') {
+      rawJson = await response.text();
+    } else if (typeof response.text === 'string') {
+      rawJson = response.text;
+    } else if (response.response?.text) {
+      if (typeof response.response.text === 'function') {
+        rawJson = await response.response.text();
+      } else {
+        rawJson = response.response.text;
+      }
+    } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+      rawJson = response.candidates[0].content.parts[0].text;
+    }
+    
+    console.log('[Gemini] Raw flashcard JSON response:', rawJson);
     
     if (!rawJson) {
-      throw new Error("Empty response from Gemini");
+      console.error('[Gemini] Response object:', JSON.stringify(response, null, 2));
+      throw new Error("Empty response from Gemini - unable to extract text");
     }
 
     const data = JSON.parse(rawJson);
+    console.log('[Gemini] Parsed flashcard data:', data.cards?.length || 0, 'cards');
     return data.cards as FlashcardItem[];
   } catch (error) {
     console.error("Failed to generate flashcards:", error);

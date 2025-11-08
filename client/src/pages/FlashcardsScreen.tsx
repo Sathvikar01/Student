@@ -26,9 +26,8 @@ export default function FlashcardsScreen() {
   const { data: flashcardsData, isLoading: isGenerating, error } = useQuery<Flashcard>({
     queryKey: ['/api/sessions', sessionId, 'generate-flashcards'],
     queryFn: async () => {
-      return await apiRequest<Flashcard>(`/api/sessions/${sessionId}/generate-flashcards`, {
-        method: 'POST'
-      });
+      const response = await apiRequest('POST', `/api/sessions/${sessionId}/generate-flashcards`, undefined);
+      return await response.json() as Flashcard;
     },
     retry: 1
   });

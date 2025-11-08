@@ -18,15 +18,13 @@ export default function ModeSelection() {
   const startSessionMutation = useMutation({
     mutationFn: async (mode: "visual" | "explainer") => {
       const topicTitle = sessionStorage.getItem('selectedTopic') || 'Bubble Sort';
-      const response = await apiRequest<LearningSession>('/api/sessions/start', {
-        method: 'POST',
-        body: JSON.stringify({
-          userId,
-          topicTitle,
-          learningMode: mode
-        })
+      const response = await apiRequest('POST', '/api/sessions/start', {
+        userId,
+        topicTitle,
+        learningMode: mode
       });
-      return { session: response, topicTitle, mode };
+      const session = await response.json() as LearningSession;
+      return { session, topicTitle, mode };
     },
     onSuccess: ({ session, topicTitle, mode }) => {
       setSessionData({

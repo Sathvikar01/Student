@@ -31,9 +31,8 @@ export default function QuizScreen() {
   const { data: quiz, isLoading: isGenerating, error } = useQuery<Quiz>({
     queryKey: ['/api/sessions', sessionId, 'generate-quiz'],
     queryFn: async () => {
-      return await apiRequest<Quiz>(`/api/sessions/${sessionId}/generate-quiz`, {
-        method: 'POST'
-      });
+      const response = await apiRequest('POST', `/api/sessions/${sessionId}/generate-quiz`, undefined);
+      return await response.json() as Quiz;
     },
     retry: 1
   });
@@ -42,10 +41,8 @@ export default function QuizScreen() {
     mutationFn: async (finalAnswers: QuizAnswer[]) => {
       if (!quiz) throw new Error('No quiz found');
       
-      return await apiRequest(`/api/quizzes/${quiz.id}/submit`, {
-        method: 'POST',
-        body: JSON.stringify({ answers: finalAnswers })
-      });
+      const response = await apiRequest('POST', `/api/quizzes/${quiz.id}/submit`, { answers: finalAnswers });
+      return await response.json();
     },
     onSuccess: (result) => {
       sessionStorage.setItem('quizResults', JSON.stringify(result));
