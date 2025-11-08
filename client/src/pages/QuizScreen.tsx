@@ -4,13 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Slider } from "@/components/ui/slider";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/session-context";
 import { useToast } from "@/hooks/use-toast";
-import type { Quiz, QuizQuestion, QuizAnswer } from "@shared/schema";
+import type { Quiz, QuizQuestion, QuizAnswer, LearningSession } from "@shared/schema";
 
 export default function QuizScreen() {
   const [, setLocation] = useLocation();
@@ -18,8 +19,10 @@ export default function QuizScreen() {
   const { toast } = useToast();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>("");
+  const [confidence, setConfidence] = useState<number>(50);
   const [answers, setAnswers] = useState<QuizAnswer[]>([]);
   const [questionStartTime, setQuestionStartTime] = useState(Date.now());
+  const [quizStartTime] = useState(Date.now());
 
   if (!sessionId) {
     useEffect(() => {
@@ -27,6 +30,11 @@ export default function QuizScreen() {
     }, [setLocation]);
     return null;
   }
+
+  const { data: session } = useQuery<LearningSession>({
+    queryKey: ['/api/sessions', sessionId],
+    enabled: !!sessionId
+  });
 
   const { data: quiz, isLoading: isGenerating, error } = useQuery<Quiz>({
     queryKey: ['/api/sessions', sessionId, 'generate-quiz'],
@@ -41,7 +49,14 @@ export default function QuizScreen() {
     mutationFn: async (finalAnswers: QuizAnswer[]) => {
       if (!quiz) throw new Error('No quiz found');
       
-      const response = await apiRequest('POST', `/api/quizzes/${quiz.id}/submit`, { answers: finalAnswers });
+      const quizTime = Date.now() - quizStartTime;
+      const sessionTime = session?.timeSpent || 0;
+      
+      const response = await apiRequest('POST', `/api/quizzes/${quiz.id}/submit`, { 
+        answers: finalAnswers,
+        sessionTime,
+        quizTime
+      });
       return await response.json();
     },
     onSuccess: (result) => {
@@ -102,7 +117,8 @@ export default function QuizScreen() {
       questionId: currentQuestion.id,
       selectedAnswer,
       isCorrect,
-      timeSpent
+      timeSpent,
+      confidence
     };
 
     const newAnswers = [...answers, answer];
@@ -111,6 +127,7 @@ export default function QuizScreen() {
     if (currentQuestionIndex < totalQuestions - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
       setSelectedAnswer("");
+      setConfidence(50);
       setQuestionStartTime(Date.now());
     } else {
       submitQuizMutation.mutate(newAnswers);
@@ -169,6 +186,25 @@ export default function QuizScreen() {
                   ))}
                 </div>
               </RadioGroup>
+
+              <div className="space-y-3 pt-4 border-t">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">How confident are you in your answer?</Label>
+                  <span className="text-sm font-semibold text-primary" data-testid="text-confidence">{confidence}%</span>
+                </div>
+                <Slider
+                  value={[confidence]}
+                  onValueChange={(values) => setConfidence(values[0])}
+                  min={0}
+                  max={100}
+                  step={5}
+                  data-testid="slider-confidence"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Not confident</span>
+                  <span>Very confident</span>
+                </div>
+              </div>
 
               <Button
                 className="w-full"

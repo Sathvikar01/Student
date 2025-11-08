@@ -288,7 +288,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quizzes/:id/submit", async (req, res) => {
     try {
-      const { answers } = req.body as { answers: QuizAnswer[] };
+      const { answers, sessionTime, quizTime } = req.body as { 
+        answers: QuizAnswer[]; 
+        sessionTime: number;
+        quizTime: number;
+      };
 
       if (!answers || !Array.isArray(answers)) {
         return res.status(400).json({ error: "Invalid answers format" });
@@ -300,15 +304,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const correctCount = answers.filter(a => a.isCorrect).length;
-      const score = Math.round((correctCount / answers.length) * 100);
-      const { level: masteryLevel, recommendation } = calculateMasteryLevel(score);
+      const accuracyScore = Math.round((correctCount / answers.length) * 100);
+      
+      const totalConfidence = answers.reduce((sum, a) => sum + a.confidence, 0);
+      const confidenceScore = Math.round(totalConfidence / answers.length);
+      
+      const avgTimePerQuestion = quizTime / answers.length / 1000;
+      const expectedTimePerQuestion = 30;
+      const speedScore = Math.min(100, Math.round((expectedTimePerQuestion / avgTimePerQuestion) * 100));
+      
+      const masteryScore = Math.round(
+        (accuracyScore * 0.6) + (confidenceScore * 0.2) + (speedScore * 0.2)
+      );
+      
+      const { level: masteryLevel, recommendation } = calculateMasteryLevel(masteryScore);
 
       const attempt = await storage.createQuizAttempt({
         quizId: quiz.id,
         sessionId: quiz.sessionId,
         answers,
-        score,
-        masteryLevel
+        score: masteryScore,
+        masteryLevel,
+        sessionTime: sessionTime || 0,
+        quizTime: quizTime || 0,
+        accuracyScore,
+        confidenceScore,
+        speedScore
       });
 
       const session = await storage.getSession(quiz.sessionId);
@@ -324,24 +345,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           const updates: any = {};
 
-          if (score >= 60 && !topicsCompleted.includes(session.topicTitle)) {
+          if (masteryScore >= 60 && !topicsCompleted.includes(session.topicTitle)) {
             updates.topicsCompleted = [...topicsCompleted, session.topicTitle];
           }
 
-          if (score < 70) {
+          if (masteryScore < 70) {
             const existingWeakAreaIndex = weakAreas.findIndex(w => w.topic === session.topicTitle);
             if (existingWeakAreaIndex >= 0) {
-              weakAreas[existingWeakAreaIndex].score = score;
+              weakAreas[existingWeakAreaIndex].score = masteryScore;
             } else {
-              weakAreas.push({ topic: session.topicTitle, score });
+              weakAreas.push({ topic: session.topicTitle, score: masteryScore });
             }
             updates.weakAreas = weakAreas;
           }
 
           const completedCount = topicsCompleted.length + (updates.topicsCompleted ? 1 : 0);
           const averageMastery = completedCount > 0 
-            ? Math.round(((profile.overallMastery * (completedCount - 1)) + score) / completedCount)
-            : score;
+            ? Math.round(((profile.overallMastery * (completedCount - 1)) + masteryScore) / completedCount)
+            : masteryScore;
           updates.overallMastery = averageMastery;
 
           if (session.learningMode) {
@@ -354,15 +375,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      console.log(`[Quiz Submitted] ID: ${attempt.id}, Score: ${score}%, Mastery: ${masteryLevel}`);
+      console.log(`[Quiz Submitted] ID: ${attempt.id}, Mastery: ${masteryScore}%, Level: ${masteryLevel}`);
 
       res.json({
         attempt,
-        score,
+        score: masteryScore,
+        accuracyScore,
+        confidenceScore,
+        speedScore,
         masteryLevel,
         recommendation,
         correctCount,
-        totalQuestions: answers.length
+        totalQuestions: answers.length,
+        sessionTime,
+        quizTime,
+        questions: quiz.questions
       });
     } catch (error) {
       console.error("Error submitting quiz:", error);

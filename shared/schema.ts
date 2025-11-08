@@ -46,6 +46,11 @@ export const quizAttempts = pgTable("quiz_attempts", {
   answers: jsonb("answers").notNull(),
   score: integer("score").notNull(),
   masteryLevel: text("mastery_level").notNull(),
+  sessionTime: integer("session_time").notNull().default(0),
+  quizTime: integer("quiz_time").notNull().default(0),
+  accuracyScore: integer("accuracy_score").notNull().default(0),
+  confidenceScore: integer("confidence_score").notNull().default(0),
+  speedScore: integer("speed_score").notNull().default(100),
   completedAt: timestamp("completed_at").notNull().defaultNow(),
 });
 
@@ -158,4 +163,5 @@ export interface QuizAnswer {
   selectedAnswer: string;
   isCorrect: boolean;
   timeSpent: number;
+  confidence: number;
 }
