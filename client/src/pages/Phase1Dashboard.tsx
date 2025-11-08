@@ -31,6 +31,18 @@ export default function Phase1Dashboard() {
     enabled: !!userId
   });
 
+  const isLoading = profileLoading || historyLoading;
+
+  const getMasteryColor = (score: number) => {
+    if (score >= 80) return "text-green-600 dark:text-green-400";
+    if (score >= 60) return "text-yellow-600 dark:text-yellow-400";
+    return "text-red-600 dark:text-red-400";
+  };
+
+  const currentMastery = profile?.overallMastery || 0;
+  const weakAreas = (profile?.weakAreas || []) as { topic: string; score: number }[];
+  const completedTopics = (profile?.topicsCompleted || []) as string[];
+
   const deleteTopicMutation = useMutation({
     mutationFn: async (topicToDelete: string) => {
       const updatedTopics = completedTopics.filter(t => t !== topicToDelete);
@@ -54,18 +66,6 @@ export default function Phase1Dashboard() {
       console.error('Failed to delete topic:', error);
     }
   });
-
-  const isLoading = profileLoading || historyLoading;
-
-  const getMasteryColor = (score: number) => {
-    if (score >= 80) return "text-green-600 dark:text-green-400";
-    if (score >= 60) return "text-yellow-600 dark:text-yellow-400";
-    return "text-red-600 dark:text-red-400";
-  };
-
-  const currentMastery = profile?.overallMastery || 0;
-  const weakAreas = (profile?.weakAreas || []) as { topic: string; score: number }[];
-  const completedTopics = (profile?.topicsCompleted || []) as string[];
 
   const lastSession = history && history.length > 0 ? history[history.length - 1] : null;
   const lastScore = lastSession?.attempt?.score || 0;
