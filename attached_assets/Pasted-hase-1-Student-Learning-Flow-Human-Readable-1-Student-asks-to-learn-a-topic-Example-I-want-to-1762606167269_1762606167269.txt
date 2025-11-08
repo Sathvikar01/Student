@@ -1,0 +1,124 @@
+hase-1 Student Learning Flow (Human-Readable)
+1️⃣ Student asks to learn a topic
+
+Example: “I want to learn Bubble Sort.”
+
+The system starts a learning session and gives the student two ways to learn:
+
+Visual Agent → interactive demo / mini-game / simulation
+
+Explainer Agent → step-by-step explanation in text format
+
+The student chooses one.
+
+2️⃣ The selected agent teaches the topic
+
+If they choose Visual Agent → they get an interactive animation showing how Bubble Sort swaps elements.
+
+If they choose Explainer Agent → they get a structured explanation (like intuition → steps → pseudocode → time complexity).
+
+This phase = learning phase.
+
+The system quietly tracks:
+
+How much time they spent
+
+Whether they paused, replayed, scrolled, etc.
+
+3️⃣ System auto-generates a quiz & flashcards
+
+Once learning is done, the platform:
+
+Creates a short quiz to test understanding
+
+Creates flashcards for revision
+(so the student doesn’t have to do anything manually)
+
+Quiz checks:
+
+Understanding of concept
+
+Ability to trace steps
+
+Time complexity knowledge
+
+Common misconceptions
+
+Flashcards cover:
+
+Key facts
+
+Core definitions
+
+Quick reminders
+
+4️⃣ System evaluates performance
+
+After the quiz, the system analyzes:
+
+How many answers were correct
+
+How fast the student responded
+
+Whether they looked confident or guessed
+
+What type of mistakes they made
+
+From this, the system calculates a mastery score (how well they understood the topic).
+
+5️⃣ System decides what to do next
+
+Based on mastery score:
+
+Mastery Level	System Decision
+80%+	Student is good → suggest next topic
+60–80%	Needs small reinforcement → extra 2–3 questions or flashcards
+Below 60%	Needs relearning → show alternate explanation or slower visual demo
+
+So it's not just teaching… it’s adapting.
+
+6️⃣ The knowledge base gets updated
+
+The platform stores:
+
+What the student learned
+
+Their score
+
+What they struggled with
+
+How long they took
+
+Which learning style they chose (visual/text)
+
+What needs revision later
+
+This becomes the student’s learning profile, which grows over time.
+
+7️⃣ System schedules future revision automatically
+
+Based on performance, flashcards are put into a spaced-repetition queue.
+
+Example:
+
+If student was weak → review tomorrow
+
+If student was strong → review after 3–7 days
+
+So the system remembers for them — no manual planning.
+
+8️⃣ Loop repeats for the next topic
+
+Student picks a new topic OR the system recommends one.
+The same cycle runs again:
+
+Learn → Test → Analyze → Adapt → Store → Review
+
+This turns the platform into a personalized auto-tuning tutor.
+
+🧠 Key Principles of This Pipeline
+
+✔ Not just answering — teaching interactively
+✔ Not just testing — analyzing learning behavior
+✔ Not just storing — building a personalized student model
+✔ Not just a chatbot — a full learning loop that evolves
