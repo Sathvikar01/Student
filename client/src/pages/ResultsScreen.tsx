@@ -9,7 +9,7 @@ import { CheckCircle2, XCircle, Clock, BookOpen, LayoutDashboard, RotateCcw, Mes
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { QuizQuestion, ChatMessage } from "@shared/schema";
 
@@ -72,8 +72,12 @@ export default function ResultsScreen() {
     },
     onSuccess: () => {
       if (collectionId) {
+        // Invalidate the collection query to refetch fresh data
+        queryClient.invalidateQueries({ queryKey: ['/api/collections', collectionId] });
         sessionStorage.removeItem('quizResults');
-        setLocation(`/collections/${collectionId}`);
+        setTimeout(() => {
+          setLocation(`/collections/${collectionId}`);
+        }, 100);
       }
     },
     onError: (error) => {

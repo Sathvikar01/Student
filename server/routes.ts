@@ -745,6 +745,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { userId, sessionId, timeSpent, comprehensionScore } = req.body;
       const lessonId = req.params.lessonId;
 
+      console.log(`[Lesson Complete Request] User: ${userId}, Lesson: ${lessonId}, Session: ${sessionId}`);
+
       if (!userId || !sessionId) {
         return res.status(400).json({ error: "Missing required fields" });
       }
@@ -754,9 +756,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timeSpent: timeSpent || 0,
         status: "completed"
       });
+      console.log(`[Session Updated] ID: ${sessionId}, Status: completed`);
 
       const progress = await storage.getLessonProgress(userId, lessonId);
       if (progress) {
+        console.log(`[Found Progress] ID: ${progress.id}, Current Status: ${progress.status}`);
         await storage.updateLessonProgress(progress.id, {
           status: "completed",
           completedAt: new Date(),
@@ -764,6 +768,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           attemptsCount: progress.attemptsCount + 1,
           comprehensionScore: comprehensionScore || progress.comprehensionScore
         });
+        console.log(`[Progress Updated] ID: ${progress.id}, New Status: completed`);
+      } else {
+        console.error(`[ERROR] No progress found for User: ${userId}, Lesson: ${lessonId}`);
       }
 
       console.log(`[Lesson Completed] ID: ${lessonId}, Session: ${sessionId}, Time: ${timeSpent}s`);
