@@ -17,7 +17,7 @@ export default function Landing() {
             </div>
             <span className="font-heading font-bold text-xl">LearnAdapt</span>
           </div>
-          <Button onClick={() => setLocation('/dashboard')} data-testid="button-start-learning">
+          <Button onClick={() => setLocation('/topic-input')} data-testid="button-start-learning">
             Start Learning
           </Button>
         </div>
@@ -86,7 +86,7 @@ export default function Landing() {
           </p>
           <Button 
             size="lg" 
-            onClick={() => setLocation('/dashboard')}
+            onClick={() => setLocation('/topic-input')}
             data-testid="button-get-started-cta"
           >
             Get Started Free <ArrowRight className="ml-2 h-5 w-5" />

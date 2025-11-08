@@ -1,13 +1,338 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { generateQuiz, generateFlashcards, calculateMasteryLevel } from "./gemini";
+import type { QuizAnswer, InteractionLog } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  app.post("/api/sessions/start", async (req, res) => {
+    try {
+      const { userId, topicTitle, learningMode } = req.body;
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      if (!userId || !topicTitle || !learningMode) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const session = await storage.createSession({
+        userId,
+        topicTitle,
+        learningMode,
+        timeSpent: 0
+      });
+
+      let profile = await storage.getStudentProfile(userId);
+      if (!profile) {
+        profile = await storage.createStudentProfile({ userId });
+      }
+
+      console.log(`[Session Started] ID: ${session.id}, Topic: ${topicTitle}, Mode: ${learningMode}`);
+
+      res.json(session);
+    } catch (error) {
+      console.error("Error starting session:", error);
+      res.status(500).json({ error: "Failed to start session" });
+    }
+  });
+
+  app.get("/api/sessions/:id", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      console.error("Error fetching session:", error);
+      res.status(500).json({ error: "Failed to fetch session" });
+    }
+  });
+
+  app.post("/api/sessions/:id/interactions", async (req, res) => {
+    try {
+      const { event, metadata } = req.body;
+
+      if (!event) {
+        return res.status(400).json({ error: "Missing event" });
+      }
+
+      const log: InteractionLog = {
+        event,
+        timestamp: Date.now(),
+        metadata
+      };
+
+      await storage.logInteraction(req.params.id, log);
+      console.log(`[Interaction Logged] Session: ${req.params.id}, Event: ${event}`);
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error logging interaction:", error);
+      res.status(500).json({ error: "Failed to log interaction" });
+    }
+  });
+
+  app.put("/api/sessions/:id/complete", async (req, res) => {
+    try {
+      const { timeSpent } = req.body;
+
+      const updated = await storage.updateSession(req.params.id, {
+        completedAt: new Date(),
+        timeSpent: timeSpent || 0,
+        status: "completed"
+      });
+
+      console.log(`[Session Completed] ID: ${req.params.id}, Time: ${timeSpent}s`);
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error completing session:", error);
+      res.status(500).json({ error: "Failed to complete session" });
+    }
+  });
+
+  app.post("/api/sessions/:id/generate-quiz", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const existing = await storage.getQuizBySession(session.id);
+      if (existing) {
+        return res.json(existing);
+      }
+
+      console.log(`[Generating Quiz] Topic: ${session.topicTitle}, Mode: ${session.learningMode}`);
+
+      const questions = await generateQuiz(session.topicTitle, session.learningMode as "visual" | "explainer");
+
+      const quiz = await storage.createQuiz({
+        sessionId: session.id,
+        questions
+      });
+
+      console.log(`[Quiz Generated] ID: ${quiz.id}, Questions: ${questions.length}`);
+
+      res.json(quiz);
+    } catch (error) {
+      console.error("Error generating quiz:", error);
+      res.status(500).json({ error: "Failed to generate quiz" });
+    }
+  });
+
+  app.post("/api/sessions/:id/generate-flashcards", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const existing = await storage.getFlashcardsBySession(session.id);
+      if (existing) {
+        return res.json(existing);
+      }
+
+      console.log(`[Generating Flashcards] Topic: ${session.topicTitle}`);
+
+      const cards = await generateFlashcards(session.topicTitle);
+
+      const flashcards = await storage.createFlashcards({
+        sessionId: session.id,
+        cards
+      });
+
+      console.log(`[Flashcards Generated] ID: ${flashcards.id}, Cards: ${cards.length}`);
+
+      res.json(flashcards);
+    } catch (error) {
+      console.error("Error generating flashcards:", error);
+      res.status(500).json({ error: "Failed to generate flashcards" });
+    }
+  });
+
+  app.get("/api/quizzes/:id", async (req, res) => {
+    try {
+      const quiz = await storage.getQuiz(req.params.id);
+      if (!quiz) {
+        return res.status(404).json({ error: "Quiz not found" });
+      }
+      res.json(quiz);
+    } catch (error) {
+      console.error("Error fetching quiz:", error);
+      res.status(500).json({ error: "Failed to fetch quiz" });
+    }
+  });
+
+  app.post("/api/quizzes/:id/submit", async (req, res) => {
+    try {
+      const { answers } = req.body as { answers: QuizAnswer[] };
+
+      if (!answers || !Array.isArray(answers)) {
+        return res.status(400).json({ error: "Invalid answers format" });
+      }
+
+      const quiz = await storage.getQuiz(req.params.id);
+      if (!quiz) {
+        return res.status(404).json({ error: "Quiz not found" });
+      }
+
+      const correctCount = answers.filter(a => a.isCorrect).length;
+      const score = Math.round((correctCount / answers.length) * 100);
+      const { level: masteryLevel, recommendation } = calculateMasteryLevel(score);
+
+      const attempt = await storage.createQuizAttempt({
+        quizId: quiz.id,
+        sessionId: quiz.sessionId,
+        answers,
+        score,
+        masteryLevel
+      });
+
+      const session = await storage.getSession(quiz.sessionId);
+      if (session) {
+        const profile = await storage.getStudentProfile(session.userId);
+        if (profile) {
+          const topicsCompleted = Array.isArray(profile.topicsCompleted) 
+            ? profile.topicsCompleted as string[]
+            : [];
+          const weakAreas = Array.isArray(profile.weakAreas) 
+            ? profile.weakAreas as { topic: string; score: number }[]
+            : [];
+
+          const updates: any = {};
+
+          if (score >= 60 && !topicsCompleted.includes(session.topicTitle)) {
+            updates.topicsCompleted = [...topicsCompleted, session.topicTitle];
+          }
+
+          if (score < 70) {
+            const existingWeakAreaIndex = weakAreas.findIndex(w => w.topic === session.topicTitle);
+            if (existingWeakAreaIndex >= 0) {
+              weakAreas[existingWeakAreaIndex].score = score;
+            } else {
+              weakAreas.push({ topic: session.topicTitle, score });
+            }
+            updates.weakAreas = weakAreas;
+          }
+
+          const completedCount = topicsCompleted.length + (updates.topicsCompleted ? 1 : 0);
+          const averageMastery = completedCount > 0 
+            ? Math.round(((profile.overallMastery * (completedCount - 1)) + score) / completedCount)
+            : score;
+          updates.overallMastery = averageMastery;
+
+          if (session.learningMode) {
+            updates.preferredLearningMode = session.learningMode;
+          }
+
+          await storage.updateStudentProfile(session.userId, updates);
+
+          console.log(`[Profile Updated] User: ${session.userId}, Mastery: ${averageMastery}%`);
+        }
+      }
+
+      console.log(`[Quiz Submitted] ID: ${attempt.id}, Score: ${score}%, Mastery: ${masteryLevel}`);
+
+      res.json({
+        attempt,
+        score,
+        masteryLevel,
+        recommendation,
+        correctCount,
+        totalQuestions: answers.length
+      });
+    } catch (error) {
+      console.error("Error submitting quiz:", error);
+      res.status(500).json({ error: "Failed to submit quiz" });
+    }
+  });
+
+  app.get("/api/flashcards/:sessionId", async (req, res) => {
+    try {
+      const flashcards = await storage.getFlashcardsBySession(req.params.sessionId);
+      if (!flashcards) {
+        return res.status(404).json({ error: "Flashcards not found" });
+      }
+      res.json(flashcards);
+    } catch (error) {
+      console.error("Error fetching flashcards:", error);
+      res.status(500).json({ error: "Failed to fetch flashcards" });
+    }
+  });
+
+  app.get("/api/profiles/:userId", async (req, res) => {
+    try {
+      let profile = await storage.getStudentProfile(req.params.userId);
+      if (!profile) {
+        profile = await storage.createStudentProfile({ userId: req.params.userId });
+      }
+      res.json(profile);
+    } catch (error) {
+      console.error("Error fetching profile:", error);
+      res.status(500).json({ error: "Failed to fetch profile" });
+    }
+  });
+
+  app.get("/api/profiles/:userId/history", async (req, res) => {
+    try {
+      const sessions = await storage.getUserSessions(req.params.userId);
+      const history = await Promise.all(
+        sessions.map(async (session) => {
+          const attempt = await storage.getQuizAttemptBySession(session.id);
+          return {
+            session,
+            attempt
+          };
+        })
+      );
+      res.json(history);
+    } catch (error) {
+      console.error("Error fetching history:", error);
+      res.status(500).json({ error: "Failed to fetch history" });
+    }
+  });
+
+  app.post("/api/sessions/:id/recommend", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const attempt = await storage.getQuizAttemptBySession(session.id);
+      if (!attempt) {
+        return res.status(404).json({ error: "No quiz attempt found" });
+      }
+
+      const { recommendation } = calculateMasteryLevel(attempt.score);
+
+      const suggestedTopics = [
+        "Binary Search",
+        "Merge Sort",
+        "Quick Sort",
+        "Hash Tables",
+        "Binary Trees"
+      ];
+
+      const nextTopic = suggestedTopics.find(t => t !== session.topicTitle) || suggestedTopics[0];
+
+      const result = {
+        masteryLevel: attempt.masteryLevel,
+        score: attempt.score,
+        recommendation,
+        nextAction: attempt.score >= 80 ? "next_topic" : attempt.score >= 60 ? "reinforce" : "relearn",
+        suggestedTopic: attempt.score >= 80 ? nextTopic : session.topicTitle,
+        alternateMode: attempt.score < 60 && session.learningMode === "visual" ? "explainer" : "visual"
+      };
+
+      console.log(`[Recommendation Generated] Session: ${session.id}, Action: ${result.nextAction}`);
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error generating recommendation:", error);
+      res.status(500).json({ error: "Failed to generate recommendation" });
+    }
+  });
 
   const httpServer = createServer(app);
 
