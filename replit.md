@@ -2,24 +2,27 @@
 
 ## Overview
 
-This is an adaptive learning platform designed to teach any subject through interactive AI-powered experiences. Students can learn any topic (from computer science to history, biology to mathematics) using conversational AI explanations and optional interactive visualizations. The system automatically generates AI-powered quizzes and flashcards based on each learning session, tracking student progress and providing personalized recommendations.
+This is an adaptive learning platform that creates personalized, multi-lesson learning experiences from either text prompts or PDF documents. The system uses AI to analyze content and automatically generate structured curricula with 2-4 progressive lessons, each with its own interactive learning session, quizzes, and flashcards.
 
 **Core Learning Flow:**
-1. Student enters a topic to learn
-2. Explainer Agent (AI chat) starts immediately - student asks questions and gets interactive explanations
-3. Optionally, student can view an AI-generated interactive visualization of the topic
-4. System tracks engagement and learning behavior
-5. AI automatically generates a customized quiz based on the learning session
-6. After quiz completion, **Quiz Review Mode** displays detailed feedback:
-   - Shows all questions with visual highlighting
-   - Correct answers highlighted in green with checkmark icons
-   - User's incorrect answers highlighted in red with X icons
-   - Displays AI-generated explanations for every question
-   - Helps students understand mistakes and reinforce learning
-7. After review, student chooses to either review AI-generated flashcards or return to dashboard
-8. System tracks mastery scoring and provides personalized recommendations
+1. Student enters a topic OR uploads a PDF document
+2. AI analyzes the content and creates a "Collection" with 2-4 sequential lessons
+3. Student views the Collection page showing all lessons with progress tracking
+4. Student starts first lesson (subsequent lessons locked until previous completed)
+5. Each lesson includes:
+   - Explainer Agent (AI chat) for interactive Q&A
+   - Optional AI-generated visualization
+   - Customized quiz based on lesson content
+   - Quiz Review Mode with detailed feedback
+   - AI-generated flashcards for spaced repetition
+6. Completing a lesson unlocks the next lesson in the sequence
+7. System tracks progress across all lessons and collections
 
-**Key Design Philosophy:** Start with conversational learning (Explainer Agent) first, then optionally enhance with visual learning. This reduces decision friction and ensures all students get text-based explanations, with visualizations available as supplementary learning tools.
+**Key Design Philosophy:** 
+- **Collection-First Flow:** All learning happens through collections, whether created from topics or PDFs
+- **Sequential Unlocking:** Enforces progressive learning by requiring lesson completion before advancing
+- **Dual Content Pipeline:** Supports both text prompts and PDF uploads through a unified architecture
+- **Conversational Learning:** Each lesson starts with the Explainer Agent, with visualizations as optional enhancements
 
 ## User Preferences
 
@@ -49,17 +52,24 @@ Preferred communication style: Simple, everyday language.
 - Full-width buttons on mobile for better touch targets, auto-width on desktop
 
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
-- Topic input (root page) → Learning screen (Explainer chat) → Optional visualization → Quiz → Results (with Quiz Review Mode) → User choice: Flashcards OR Dashboard
-- Alternative navigation: Dashboard → Browse topics → Learn → Quiz
-- History: View past sessions → Resume learning (loads chat history and allows follow-up questions)
+- `/` - TopicInput page with tabs for topic entry or PDF upload
+- `/collections/:id` - CollectionView page showing lessons and progress
+- `/learning` - LearningScreen (Explainer Agent chat interface)
+- `/visualization` - Optional interactive visualization view
+- `/quiz` - Quiz interface
+- `/results` - Quiz results with Review Mode
 
-**Session Resumption:** Users can view their learning history and resume any previous session by clicking "View Chat History". This:
-- Navigates to the learning screen with the original topic
-- Loads the complete chat conversation history from the server
-- Allows users to ask follow-up questions that continue the conversation with full context
-- Maintains session continuity (time tracking, visualization access, quiz generation)
+**Learning Flow Navigation:**
+1. Home page → Enter topic OR upload PDF → Collection created
+2. Collection view → Click "Start" on lesson → Learning screen
+3. Learning → Quiz → Results → Flashcards
+4. Back to Collection view → Next lesson unlocked if previous completed
 
-**Note:** The landing page and mode selection have been removed to reduce friction. Users land directly on topic input, and learning always starts with the Explainer Agent (AI chat). Visualizations are optional and generated on-demand when the student clicks "View Visualization".
+**Collection Architecture:**
+- Each topic/PDF creates a Collection containing 2-4 progressive lessons
+- Collections are created once and reusable
+- Lessons follow a sequential structure with locked/unlocked states
+- Progress tracked per user per lesson via LessonProgress table
 
 **Quiz Review Mode:** After quiz completion, the Results screen displays a comprehensive review showing:
 - All questions with their complete option sets
@@ -84,16 +94,23 @@ Preferred communication style: Simple, everyday language.
 **Framework:** Express.js with TypeScript running on Node.js.
 
 **API Structure:** RESTful endpoints organized by resource:
-- `/api/sessions/*` - Learning session management (start, update, track interactions)
+- `/api/collections` - Collection creation from topics or PDFs, retrieval with progress
+  - `POST /api/collections` - Creates collection with AI-generated lessons (supports JSON topic or multipart PDF upload)
+  - `GET /api/collections/:id` - Retrieves collection with lessons and user progress
+  - `GET /api/users/:userId/collections` - Lists all collections for a user
+- `/api/lessons/:lessonId/*` - Lesson lifecycle management
+  - `POST /api/lessons/:lessonId/start` - Creates session and starts a lesson
+  - `PUT /api/lessons/:lessonId/complete` - Marks lesson complete and unlocks next
+- `/api/sessions/*` - Learning session management (chat, time tracking, interactions)
 - `/api/quizzes/*` - Quiz generation and submission
 - `/api/profiles/*` - Student profile and progress tracking
-- `/api/topics/*` - Topic browsing and retrieval
 
 **Key Design Decisions:**
-- Session-based learning tracking: Each learning session has a unique ID and tracks time spent, interaction logs, and completion status
-- Interaction logging: System captures user engagement patterns (pauses, replays, scrolling) to inform adaptive recommendations
-- Quiz generation happens server-side after learning phase completes
-- Flashcard generation is also server-side and automatic
+- Collection-first architecture: Topics/PDFs generate multi-lesson collections upfront
+- Session model: Each lesson attempt creates a session for tracking time and interactions
+- Sequential unlocking: Lessons unlock progressively as previous lessons are completed
+- PDF processing: Multer handles file uploads, pdf-parse extracts text, AI generates structured lessons
+- Progress tracking: LessonProgress table tracks status (not_started, in_progress, completed) per user per lesson
 
 ### Database Layer
 
@@ -107,15 +124,29 @@ Preferred communication style: Simple, everyday language.
 - Basic authentication with username/password
 - UUID primary keys
 
-**Topics Table:**
-- Pre-defined learning topics with difficulty levels and estimated duration
-- Fields: title, description, difficulty, estimatedDuration
+**Collections Table:**
+- Stores learning collections created from topics or PDFs
+- Fields: id (UUID), title, description, userId, sourceType ('topic'|'pdf'), sourceContent (text), totalLessons, difficulty, estimatedDuration
+- Links to User via userId
+
+**Lessons Table:**
+- Individual lessons within a collection
+- Fields: id (UUID), collectionId, lessonNumber (1-4), title, content (JSONB), objectives (array), estimatedDuration, difficulty, prerequisites (array)
+- Links to Collection via collectionId
+- Sequential ordering via lessonNumber
+
+**LessonProgress Table:**
+- Tracks user progress through lessons
+- Fields: id (UUID), userId, lessonId, collectionId, status ('not_started'|'in_progress'|'completed'), currentSessionId, completedAt
+- Links to User, Lesson, and Collection
+- One record per user per lesson
 
 **Learning Sessions Table:**
-- Tracks individual learning sessions
-- Foreign keys to users and topics
+- Tracks individual lesson attempt sessions
+- Foreign keys to users, lessons, and collections
 - Stores learningMode (visual/explainer), timeSpent, interactionLogs (JSONB)
 - Status field for tracking completion
+- Links to LessonProgress via currentSessionId
 
 **Quizzes Table:**
 - Generated per session
