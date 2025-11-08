@@ -5,6 +5,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
+import { TextShimmer } from "@/components/ui/text-shimmer";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -96,7 +97,9 @@ export default function QuizScreen() {
           <CardContent className="p-12 text-center space-y-6">
             <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" data-testid="loader-generating" />
             <div className="space-y-2">
-              <h3 className="text-xl font-semibold font-heading">Generating Your Quiz</h3>
+              <TextShimmer as="h3" className="text-xl font-semibold font-heading">
+                Generating Your Quiz
+              </TextShimmer>
               <p className="text-muted-foreground">
                 AI is creating personalized questions based on what you just learned...
               </p>
