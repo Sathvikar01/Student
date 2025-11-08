@@ -14,15 +14,15 @@ export async function generateQuiz(
   questionCount: number = 5
 ): Promise<QuizQuestion[]> {
   try {
-    const systemPrompt = `You are an expert educator creating quiz questions for students learning algorithms and data structures. 
-Create ${questionCount} multiple-choice questions about "${topicTitle}".
+    const systemPrompt = `You are an expert educator creating quiz questions for students learning about "${topicTitle}". 
+Create ${questionCount} multiple-choice questions that test their understanding.
 
-The student just learned using ${learningMode === "visual" ? "interactive visual animations" : "text-based explanations with code examples"}.
+The student just learned using ${learningMode === "visual" ? "interactive visual demonstrations" : "text-based explanations with examples"}.
 
 Questions should:
-- Test understanding of core concepts
-- Include ability to trace algorithm steps
-- Cover time/space complexity
+- Test understanding of core concepts and principles
+- Include application of knowledge to real scenarios
+- Cover important facts, processes, or relationships relevant to the topic
 - Address common misconceptions
 - Have 4 answer options each
 - Include brief explanations for correct answers
@@ -108,10 +108,10 @@ Create ${cardCount} flashcards about "${topicTitle}".
 
 Flashcards should cover:
 - Key definitions and terminology
-- Core concepts and intuitions
-- Time/space complexity facts
-- Common pitfalls to avoid
-- Quick reminders for implementation
+- Core concepts and principles
+- Important facts and relationships
+- Common misconceptions to avoid
+- Quick reminders of essential information
 
 Each card should have:
 - Front: A clear, focused question
@@ -181,13 +181,13 @@ export async function generateVisualization(
   topicTitle: string
 ): Promise<{ code: string; language: "html"; instructions: string }> {
   try {
-    const systemPrompt = `You are an expert at creating interactive algorithm visualizations.
-Generate a complete, self-contained HTML file that visualizes the "${topicTitle}" algorithm.
+    const systemPrompt = `You are an expert at creating interactive educational visualizations.
+Generate a complete, self-contained HTML file that visualizes or demonstrates "${topicTitle}" in an interactive way.
 
 Requirements:
 - Must be a single HTML file with embedded CSS and JavaScript
-- Include interactive controls (play, pause, step, speed control)
-- Use animations to show algorithm steps clearly
+- Include interactive controls when appropriate (play, pause, step, speed control, or other relevant controls)
+- Use animations or interactive elements to demonstrate the concept clearly
 - Add explanatory text to show what's happening at each step
 - Use clear colors and visual indicators
 - Make it educational and engaging
@@ -195,6 +195,7 @@ Requirements:
 - No external dependencies - everything must be inline
 - Use modern JavaScript (ES6+)
 - Responsive design that works on all screen sizes
+- Adapt the visualization style to the topic (e.g., diagrams, timelines, simulations, interactive demos)
 
 Respond with JSON in this exact format:
 {
@@ -251,21 +252,21 @@ export async function chatWithAI(
   chatHistory: Array<{ role: "user" | "assistant"; content: string }>
 ): Promise<string> {
   try {
-    const systemPrompt = `You are an expert computer science tutor helping students learn about "${topicTitle}".
+    const systemPrompt = `You are an expert tutor helping students learn about "${topicTitle}".
 
 Your role:
 - Answer questions clearly and concisely
 - Use examples and analogies to explain concepts
 - Break down complex topics into simpler parts
 - Encourage critical thinking with follow-up questions
-- Reference time/space complexity when relevant
-- Provide code examples when helpful
+- Provide relevant examples or demonstrations when helpful
 - Keep responses focused and student-friendly
+- Adapt your teaching style to the subject matter
 
 Guidelines:
 - Keep responses under 250 words
 - Use bullet points for clarity when listing multiple items
-- Include code snippets in markdown format when appropriate
+- Include examples, diagrams, or code snippets in markdown format when appropriate
 - Ask clarifying questions if the student's question is unclear`;
 
     const conversationHistory = chatHistory.map(msg => ({

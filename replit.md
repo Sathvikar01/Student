@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is an adaptive learning platform designed to teach algorithms and data structures through interactive experiences. Students can learn topics like Bubble Sort, Binary Search, and other CS fundamentals using either visual animations or text-based explanations. The system automatically generates AI-powered quizzes and flashcards based on each learning session, tracking student progress and providing personalized recommendations.
+This is an adaptive learning platform designed to teach any subject through interactive AI-powered experiences. Students can learn any topic (from computer science to history, biology to mathematics) using conversational AI explanations and optional interactive visualizations. The system automatically generates AI-powered quizzes and flashcards based on each learning session, tracking student progress and providing personalized recommendations.
 
 **Core Learning Flow:**
 1. Student enters a topic to learn

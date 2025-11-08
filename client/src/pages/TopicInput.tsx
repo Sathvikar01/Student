@@ -73,7 +73,7 @@ export default function TopicInput() {
           </div>
           <h1 className="text-4xl font-bold font-heading">What do you want to learn?</h1>
           <p className="text-xl text-muted-foreground">
-            Enter any algorithm or data structure topic
+            Enter any topic you'd like to explore
           </p>
         </div>
 
@@ -89,7 +89,7 @@ export default function TopicInput() {
               <div className="space-y-2">
                 <Input
                   type="text"
-                  placeholder="e.g., Bubble Sort, Binary Trees, DFS..."
+                  placeholder="e.g., Photosynthesis, World War II, Calculus..."
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   className="text-lg h-12"
