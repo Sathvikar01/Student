@@ -1,15 +1,7 @@
-let pdfParsePromise: Promise<any> | null = null;
-
-async function getPdfParse() {
-  if (!pdfParsePromise) {
-    pdfParsePromise = import('pdf-parse').then(m => m.default || m);
-  }
-  return pdfParsePromise;
-}
-
 export async function extractTextFromPDF(buffer: Buffer): Promise<string> {
   try {
-    const pdfParse = await getPdfParse();
+    const mod = await import('pdf-parse');
+    const pdfParse = mod.default ?? mod;
     const data = await pdfParse(buffer);
     return data.text || '';
   } catch (error) {
