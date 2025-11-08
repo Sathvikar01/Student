@@ -48,6 +48,7 @@ export default function LearningScreen() {
 
   useEffect(() => {
     if (sessionData?.chatHistory && Array.isArray(sessionData.chatHistory)) {
+      console.log('[LearningScreen] Loading chat history from server:', sessionData.chatHistory.length, 'messages');
       setChatHistory(sessionData.chatHistory as ChatMessage[]);
     }
   }, [sessionData]);
@@ -203,6 +204,7 @@ Make it engaging and easy to understand!`;
                   .filter((msg) => {
                     // Hide the initial system prompt (only show the AI's response)
                     if (msg.role === 'user' && msg.content.includes('Please teach me about') && msg.content.includes('Structure your explanation')) {
+                      console.log('[LearningScreen] Hiding initial system prompt');
                       return false;
                     }
                     return true;

@@ -40,6 +40,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!session) {
         return res.status(404).json({ error: "Session not found" });
       }
+      const chatHistoryLength = Array.isArray(session.chatHistory) ? session.chatHistory.length : 0;
+      console.log(`[Session GET] ID: ${session.id}, Chat History: ${chatHistoryLength} messages`);
       res.json(session);
     } catch (error) {
       console.error("Error fetching session:", error);
@@ -242,9 +244,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const updatedHistory = [...chatHistory, userMessage, assistantMessage];
 
+      console.log(`[Chat Update] Session: ${session.id}, Updating chat history with ${updatedHistory.length} messages`);
+      
       await storage.updateSession(session.id, {
         chatHistory: updatedHistory
       });
+      
+      console.log(`[Chat Update] Session: ${session.id}, Chat history updated successfully`);
 
       await storage.logInteraction(session.id, {
         event: "chat_message_sent",
