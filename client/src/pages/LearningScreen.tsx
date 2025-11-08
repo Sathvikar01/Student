@@ -10,6 +10,7 @@ import { useSession } from "@/lib/session-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { GeneratedVisualization, ChatMessage } from "@shared/schema";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -165,24 +166,25 @@ Make it engaging and easy to understand!`;
   return (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
       <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold font-heading">Learning: {topicTitle}</h1>
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-2xl font-bold font-heading truncate">Learning: {topicTitle}</h1>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Clock className="h-4 w-4" />
+            <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+              <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground">
+                <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
                 <span data-testid="text-time-spent">{formatTime(timeSpent)}</span>
               </div>
+              <ThemeToggle />
             </div>
           </div>
         </div>
       </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="container mx-auto px-6 py-8 space-y-8">
-        <Card className="h-[600px] flex flex-col">
+        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-6 sm:space-y-8">
+        <Card className="h-[500px] sm:h-[600px] flex flex-col">
           <CardHeader>
             <div className="flex items-center gap-2">
               <MessageCircle className="h-5 w-5" />
@@ -218,13 +220,13 @@ Make it engaging and easy to understand!`;
                       data-testid={`message-${msg.role}-${idx}`}
                     >
                       <div
-                        className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                        className={`max-w-[85%] sm:max-w-[80%] rounded-lg px-3 py-2 sm:px-4 ${
                           msg.role === 'user'
                             ? 'bg-primary text-primary-foreground'
                             : 'bg-muted'
                         }`}
                       >
-                        <div className="text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
+                        <div className="text-xs sm:text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
                             {msg.content}
                           </ReactMarkdown>
@@ -243,8 +245,8 @@ Make it engaging and easy to understand!`;
                 <div ref={chatEndRef} />
               </div>
             </ScrollArea>
-            <div className="space-y-3">
-              <div className="flex gap-2">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -268,12 +270,14 @@ Make it engaging and easy to understand!`;
                 <Input
                   value={userMessage}
                   onChange={(e) => setUserMessage(e.target.value)}
-                  placeholder="Ask a follow-up question..."
+                  placeholder="Ask a question..."
                   disabled={chatMutation.isPending}
                   data-testid="input-chat-message"
+                  className="text-sm sm:text-base"
                 />
                 <Button
                   type="submit"
+                  size="icon"
                   disabled={!userMessage.trim() || chatMutation.isPending}
                   data-testid="button-send-message"
                 >

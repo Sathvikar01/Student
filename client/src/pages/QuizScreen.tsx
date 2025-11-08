@@ -12,6 +12,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/session-context";
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Quiz, QuizQuestion, QuizAnswer, LearningSession } from "@shared/schema";
 
 export default function QuizScreen() {
@@ -145,19 +146,22 @@ export default function QuizScreen() {
   return (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
       <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
-        <div className="container mx-auto px-6 py-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold font-heading" data-testid="text-topic-title">{topicTitle || 'Quiz'}</h1>
-            <p className="text-sm text-muted-foreground">Test your understanding</p>
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="space-y-1 min-w-0 flex-1">
+              <h1 className="text-lg sm:text-2xl font-bold font-heading truncate" data-testid="text-topic-title">{topicTitle || 'Quiz'}</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground">Test your understanding</p>
+            </div>
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="container mx-auto px-6 py-8">
-        <div className="max-w-2xl mx-auto space-y-8">
+        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8">
+        <div className="max-w-2xl mx-auto space-y-6 sm:space-y-8">
           <div className="space-y-2">
-            <div className="flex justify-between items-center text-sm">
+            <div className="flex justify-between items-center text-xs sm:text-sm">
               <span className="text-muted-foreground" data-testid="text-question-counter">
                 Question {currentQuestionIndex + 1} of {totalQuestions}
               </span>
@@ -168,7 +172,7 @@ export default function QuizScreen() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl font-heading leading-relaxed" data-testid="text-question">
+              <CardTitle className="text-base sm:text-xl font-heading leading-relaxed" data-testid="text-question">
                 {currentQuestion.question}
               </CardTitle>
             </CardHeader>

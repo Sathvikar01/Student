@@ -10,6 +10,7 @@ import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { QuizQuestion, ChatMessage } from "@shared/schema";
 
 interface QuizResults {
@@ -166,14 +167,19 @@ export default function ResultsScreen() {
   return (
     <div className="h-screen bg-gradient-to-b from-background to-muted/20 flex flex-col overflow-hidden">
       <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
-        <div className="container mx-auto px-6 py-4">
-          <h1 className="text-2xl font-bold font-heading">Quiz Complete!</h1>
-          <p className="text-sm text-muted-foreground">Topic: {topicTitle}</p>
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-lg sm:text-2xl font-bold font-heading">Quiz Complete!</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground truncate">Topic: {topicTitle}</p>
+            </div>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="container mx-auto px-6 py-8">
+        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Mastery Score Card */}
           <Card className="border-2">
