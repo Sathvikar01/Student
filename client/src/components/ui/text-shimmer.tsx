@@ -1,10 +1,10 @@
-import { useMemo, type JSX } from 'react';
+import { useMemo, type JSX, type ElementType } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 interface TextShimmerProps {
   children: string;
-  as?: React.ElementType;
+  as?: ElementType;
   className?: string;
   duration?: number;
   spread?: number;
