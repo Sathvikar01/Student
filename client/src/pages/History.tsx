@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { LearningSession, ChatMessage, GeneratedVisualization } from "@shared/schema";
 
 export default function History() {
-  const { userId } = useSession();
+  const { userId, setSessionData } = useSession();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
@@ -70,6 +70,15 @@ export default function History() {
 
   const hasVisualization = (session: LearningSession) => {
     return !!session.generatedVisualization;
+  };
+
+  const handleViewChat = (session: LearningSession) => {
+    setSessionData({
+      sessionId: session.id,
+      topicTitle: session.topicTitle,
+      learningMode: session.learningMode as "visual" | "explainer"
+    });
+    setLocation('/learning');
   };
 
   if (isLoading) {
@@ -222,60 +231,14 @@ export default function History() {
 
                   <div className="flex gap-2">
                     {getChatHistoryLength(session) > 0 && (
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" data-testid={`button-view-chat-${session.id}`}>
-                            <MessageSquare className="mr-2 h-4 w-4" />
-                            View Chat History
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-4xl max-h-[80vh]" aria-describedby="chat-history-description">
-                          <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2">
-                              <Sparkles className="h-5 w-5 text-primary" />
-                              Chat History: {session.topicTitle}
-                            </DialogTitle>
-                            <p id="chat-history-description" className="sr-only">
-                              View the complete conversation history for this learning session
-                            </p>
-                          </DialogHeader>
-                          <ScrollArea className="h-[60vh] pr-4">
-                            <div className="space-y-4">
-                              {(session.chatHistory as ChatMessage[] || [])
-                                .filter(msg => 
-                                  !(msg.role === 'user' && 
-                                    msg.content.includes('Please teach me about') && 
-                                    msg.content.includes('Structure your explanation'))
-                                )
-                                .map((message, idx) => (
-                                  <div 
-                                    key={idx} 
-                                    className={`p-4 rounded-lg ${
-                                      message.role === 'user' 
-                                        ? 'bg-primary/10 ml-8' 
-                                        : 'bg-muted mr-8'
-                                    }`}
-                                    data-testid={`chat-message-${idx}`}
-                                  >
-                                    <div className="flex items-center gap-2 mb-2">
-                                      <Badge variant={message.role === 'user' ? 'default' : 'secondary'}>
-                                        {message.role === 'user' ? 'You' : 'AI Tutor'}
-                                      </Badge>
-                                      <span className="text-xs text-muted-foreground">
-                                        {format(new Date(message.timestamp), 'h:mm a')}
-                                      </span>
-                                    </div>
-                                    <div className="prose prose-sm dark:prose-invert max-w-none">
-                                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                        {message.content}
-                                      </ReactMarkdown>
-                                    </div>
-                                  </div>
-                                ))}
-                            </div>
-                          </ScrollArea>
-                        </DialogContent>
-                      </Dialog>
+                      <Button 
+                        variant="outline" 
+                        onClick={() => handleViewChat(session)}
+                        data-testid={`button-view-chat-${session.id}`}
+                      >
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        View Chat History
+                      </Button>
                     )}
 
                     {hasVisualization(session) && (

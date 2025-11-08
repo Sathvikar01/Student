@@ -51,6 +51,13 @@ Preferred communication style: Simple, everyday language.
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
 - Topic input (root page) → Learning screen (Explainer chat) → Optional visualization → Quiz → Results (with Quiz Review Mode) → User choice: Flashcards OR Dashboard
 - Alternative navigation: Dashboard → Browse topics → Learn → Quiz
+- History: View past sessions → Resume learning (loads chat history and allows follow-up questions)
+
+**Session Resumption:** Users can view their learning history and resume any previous session by clicking "View Chat History". This:
+- Navigates to the learning screen with the original topic
+- Loads the complete chat conversation history from the server
+- Allows users to ask follow-up questions that continue the conversation with full context
+- Maintains session continuity (time tracking, visualization access, quiz generation)
 
 **Note:** The landing page and mode selection have been removed to reduce friction. Users land directly on topic input, and learning always starts with the Explainer Agent (AI chat). Visualizations are optional and generated on-demand when the student clicks "View Visualization".
 
