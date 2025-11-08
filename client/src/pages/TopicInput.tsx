@@ -2,18 +2,52 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useSession } from "@/lib/session-context";
+import { useToast } from "@/hooks/use-toast";
+import type { LearningSession } from "@shared/schema";
 
 export default function TopicInput() {
   const [, setLocation] = useLocation();
   const [topic, setTopic] = useState("");
+  const { setSessionData, userId } = useSession();
+  const { toast } = useToast();
+
+  const startSessionMutation = useMutation({
+    mutationFn: async (topicTitle: string) => {
+      const response = await apiRequest('POST', '/api/sessions/start', {
+        userId,
+        topicTitle,
+        learningMode: 'explainer'
+      });
+      const session = await response.json() as LearningSession;
+      return { session, topicTitle };
+    },
+    onSuccess: ({ session, topicTitle }) => {
+      setSessionData({
+        sessionId: session.id,
+        topicTitle,
+        learningMode: 'explainer'
+      });
+      setLocation('/learning');
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to start learning session. Please try again.",
+        variant: "destructive"
+      });
+      console.error('Failed to start session:', error);
+    }
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (topic.trim()) {
-      sessionStorage.setItem('selectedTopic', topic.trim());
-      setLocation('/mode-selection');
+      startSessionMutation.mutate(topic.trim());
     }
   };
 
@@ -63,10 +97,19 @@ export default function TopicInput() {
                 type="submit"
                 size="lg"
                 className="w-full"
-                disabled={!topic.trim()}
+                disabled={!topic.trim() || startSessionMutation.isPending}
                 data-testid="button-continue"
               >
-                Continue <ArrowRight className="ml-2 h-5 w-5" />
+                {startSessionMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Starting...
+                  </>
+                ) : (
+                  <>
+                    Start Learning <ArrowRight className="ml-2 h-5 w-5" />
+                  </>
+                )}
               </Button>
             </form>
           </CardContent>

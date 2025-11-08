@@ -18,12 +18,13 @@ export default function LearningScreen() {
   const [timeSpent, setTimeSpent] = useState(0);
   const [userMessage, setUserMessage] = useState("");
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [showVisualization, setShowVisualization] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!sessionId || !topicTitle || !learningMode) {
-      setLocation('/mode-selection');
+    if (!sessionId || !topicTitle) {
+      setLocation('/');
       return;
     }
 
@@ -31,7 +32,7 @@ export default function LearningScreen() {
       setTimeSpent((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [sessionId, topicTitle, learningMode, setLocation]);
+  }, [sessionId, topicTitle, setLocation]);
 
   const { data: sessionData } = useQuery({
     queryKey: ['/api/sessions', sessionId],
@@ -40,7 +41,7 @@ export default function LearningScreen() {
       if (!response.ok) throw new Error('Failed to fetch session');
       return await response.json();
     },
-    enabled: learningMode === 'explainer' && !!sessionId,
+    enabled: !!sessionId,
     retry: 1
   });
 
@@ -50,15 +51,22 @@ export default function LearningScreen() {
     }
   }, [sessionData]);
 
-  const { data: visualization, isLoading: isLoadingViz, error: vizError } = useQuery<GeneratedVisualization>({
+  const { data: visualization, isLoading: isLoadingViz, error: vizError, refetch: fetchVisualization } = useQuery<GeneratedVisualization>({
     queryKey: ['/api/sessions', sessionId, 'generate-visualization'],
     queryFn: async () => {
       const response = await apiRequest('POST', `/api/sessions/${sessionId}/generate-visualization`, undefined);
       return await response.json() as GeneratedVisualization;
     },
-    enabled: learningMode === 'visual' && !!sessionId,
+    enabled: false,
     retry: 1
   });
+
+  const handleViewVisualization = () => {
+    setShowVisualization(true);
+    if (!visualization) {
+      fetchVisualization();
+    }
+  };
 
   const chatMutation = useMutation({
     mutationFn: async (message: string) => {
@@ -121,7 +129,7 @@ export default function LearningScreen() {
             <div className="space-y-1">
               <h1 className="text-2xl font-bold font-heading">Learning: {topicTitle}</h1>
               <p className="text-sm text-muted-foreground">
-                {learningMode === 'visual' ? 'Visual Agent' : 'Explainer Agent'}
+                Interactive AI Learning
               </p>
             </div>
             <div className="flex items-center gap-4">
@@ -147,7 +155,102 @@ export default function LearningScreen() {
           </CardHeader>
         </Card>
 
-        {learningMode === "visual" ? (
+        <Card className="h-[600px] flex flex-col">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <MessageCircle className="h-5 w-5" />
+              <CardTitle>Ask Questions About {topicTitle}</CardTitle>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Chat with AI to learn concepts, ask for examples, or clarify doubts
+            </p>
+          </CardHeader>
+          <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
+            <ScrollArea className="flex-1 pr-4">
+              <div className="space-y-4" data-testid="chat-messages">
+                {chatHistory.length === 0 && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p className="font-medium">Start a conversation!</p>
+                    <p className="text-sm mt-1">Ask anything about {topicTitle}</p>
+                  </div>
+                )}
+                {chatHistory.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    data-testid={`message-${msg.role}-${idx}`}
+                  >
+                    <div
+                      className={`max-w-[80%] rounded-lg px-4 py-2 ${
+                        msg.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted'
+                      }`}
+                    >
+                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                    </div>
+                  </div>
+                ))}
+                {chatMutation.isPending && (
+                  <div className="flex justify-start">
+                    <div className="bg-muted rounded-lg px-4 py-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+            </ScrollArea>
+            <form onSubmit={handleSendMessage} className="flex gap-2">
+              <Input
+                value={userMessage}
+                onChange={(e) => setUserMessage(e.target.value)}
+                placeholder="Ask a question..."
+                disabled={chatMutation.isPending}
+                data-testid="input-chat-message"
+              />
+              <Button
+                type="submit"
+                disabled={!userMessage.trim() || chatMutation.isPending}
+                data-testid="button-send-message"
+              >
+                {chatMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {!showVisualization && (
+          <Card className="border-dashed">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-semibold mb-1 flex items-center gap-2">
+                    <Code2 className="h-5 w-5" />
+                    Want to see it visually?
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Generate an interactive visualization to see {topicTitle} in action
+                  </p>
+                </div>
+                <Button
+                  onClick={handleViewVisualization}
+                  data-testid="button-view-visualization"
+                  variant="outline"
+                >
+                  View Visualization
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {showVisualization && (
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
@@ -182,76 +285,6 @@ export default function LearningScreen() {
                   Unable to load visualization
                 </div>
               )}
-            </CardContent>
-          </Card>
-        ) : (
-          <Card className="h-[600px] flex flex-col">
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <MessageCircle className="h-5 w-5" />
-                <CardTitle>Ask Questions About {topicTitle}</CardTitle>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Chat with AI to learn concepts, ask for examples, or clarify doubts
-              </p>
-            </CardHeader>
-            <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
-              <ScrollArea className="flex-1 pr-4">
-                <div className="space-y-4" data-testid="chat-messages">
-                  {chatHistory.length === 0 && (
-                    <div className="text-center py-8 text-muted-foreground">
-                      <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                      <p className="font-medium">Start a conversation!</p>
-                      <p className="text-sm mt-1">Ask anything about {topicTitle}</p>
-                    </div>
-                  )}
-                  {chatHistory.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                      data-testid={`message-${msg.role}-${idx}`}
-                    >
-                      <div
-                        className={`max-w-[80%] rounded-lg px-4 py-2 ${
-                          msg.role === 'user'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted'
-                        }`}
-                      >
-                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
-                      </div>
-                    </div>
-                  ))}
-                  {chatMutation.isPending && (
-                    <div className="flex justify-start">
-                      <div className="bg-muted rounded-lg px-4 py-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      </div>
-                    </div>
-                  )}
-                  <div ref={chatEndRef} />
-                </div>
-              </ScrollArea>
-              <form onSubmit={handleSendMessage} className="flex gap-2">
-                <Input
-                  value={userMessage}
-                  onChange={(e) => setUserMessage(e.target.value)}
-                  placeholder="Ask a question..."
-                  disabled={chatMutation.isPending}
-                  data-testid="input-chat-message"
-                />
-                <Button
-                  type="submit"
-                  disabled={!userMessage.trim() || chatMutation.isPending}
-                  data-testid="button-send-message"
-                >
-                  {chatMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </Button>
-              </form>
             </CardContent>
           </Card>
         )}
