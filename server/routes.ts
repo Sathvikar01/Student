@@ -1,10 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { createRequire } from "module";
 import { storage } from "./storage";
 import { generateQuiz, generateFlashcards, calculateMasteryLevel, generateVisualization, chatWithAI } from "./gemini";
 import type { QuizAnswer, InteractionLog, ChatMessage, GeneratedVisualization, UploadedDocument } from "@shared/schema";
 import multer from "multer";
-import * as pdfParse from "pdf-parse";
+
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
 
 const upload = multer({
   storage: multer.memoryStorage(),

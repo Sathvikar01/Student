@@ -55,6 +55,16 @@ export default function LearningScreen() {
       console.log('[LearningScreen] Loading chat history from server:', sessionData.chatHistory.length, 'messages');
       setChatHistory(sessionData.chatHistory as ChatMessage[]);
     }
+    
+    if (sessionData?.uploadedDocument) {
+      const doc = sessionData.uploadedDocument as any;
+      setUploadedFile({
+        fileName: doc.fileName,
+        pageCount: doc.pageCount,
+        textLength: doc.extractedText?.length
+      });
+      console.log('[LearningScreen] Loaded uploaded document:', doc.fileName);
+    }
   }, [sessionData]);
 
   const { data: visualization, isLoading: isLoadingViz, error: vizError, refetch: fetchVisualization } = useQuery<GeneratedVisualization>({

@@ -7,17 +7,18 @@ This is an adaptive learning platform designed to teach any subject through inte
 **Core Learning Flow:**
 1. Student enters a topic to learn
 2. Explainer Agent (AI chat) starts immediately - student asks questions and gets interactive explanations
-3. Optionally, student can view an AI-generated interactive visualization of the topic
-4. System tracks engagement and learning behavior
-5. AI automatically generates a customized quiz based on the learning session
-6. After quiz completion, **Quiz Review Mode** displays detailed feedback:
+3. **NEW:** Student can optionally upload a PDF document (textbook, notes, study materials) and ask AI questions about it
+4. Optionally, student can view an AI-generated interactive visualization of the topic
+5. System tracks engagement and learning behavior
+6. AI automatically generates a customized quiz based on the learning session
+7. After quiz completion, **Quiz Review Mode** displays detailed feedback:
    - Shows all questions with visual highlighting
    - Correct answers highlighted in green with checkmark icons
    - User's incorrect answers highlighted in red with X icons
    - Displays AI-generated explanations for every question
    - Helps students understand mistakes and reinforce learning
-7. After review, student chooses to either review AI-generated flashcards or return to dashboard
-8. System tracks mastery scoring and provides personalized recommendations
+8. After review, student chooses to either review AI-generated flashcards or return to dashboard
+9. System tracks mastery scoring and provides personalized recommendations
 
 **Key Design Philosophy:** Start with conversational learning (Explainer Agent) first, then optionally enhance with visual learning. This reduces decision friction and ensures all students get text-based explanations, with visualizations available as supplementary learning tools.
 
@@ -108,6 +109,7 @@ Preferred communication style: Simple, everyday language.
 - Tracks individual learning sessions
 - Foreign keys to users and topics
 - Stores learningMode (visual/explainer), timeSpent, interactionLogs (JSONB)
+- **NEW:** uploadedDocument (JSONB) field stores PDF metadata and extracted text content
 - Status field for tracking completion
 
 **Quizzes Table:**
@@ -143,6 +145,8 @@ Preferred communication style: Simple, everyday language.
    - Uses Gemini 2.5 Flash for fast conversational responses
    - Maintains full conversation history for context-aware responses
    - Adapts explanations based on student questions and understanding level
+   - **NEW:** Accepts optional PDF document context to answer questions about uploaded study materials
+   - Includes up to 50,000 characters of PDF text in system prompt when document is uploaded
 
 2. **generateVisualization()**: Creates interactive algorithm visualizations (optional, on-demand)
    - Uses Gemini 2.5 Pro for complex code generation
@@ -195,6 +199,10 @@ Preferred communication style: Simple, everyday language.
 - wouter - Lightweight client-side routing
 - react-hook-form - Form state management
 - @hookform/resolvers - Form validation
+
+**File Processing:**
+- pdf-parse - PDF text extraction for document learning
+- multer - File upload handling for PDF attachments
 
 **Development:**
 - vite - Fast build tool and dev server
