@@ -1,11 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Clock, BookOpen, LayoutDashboard, RotateCcw, MessageCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { CheckCircle2, XCircle, Clock, BookOpen, LayoutDashboard, RotateCcw, MessageCircle, Send, Loader2, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
-import type { QuizQuestion } from "@shared/schema";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { QuizQuestion, ChatMessage } from "@shared/schema";
 
 interface QuizResults {
   score: number;
@@ -35,6 +40,10 @@ export default function ResultsScreen() {
   const [, setLocation] = useLocation();
   const { topicTitle, sessionId } = useSession();
   const [results, setResults] = useState<QuizResults | null>(null);
+  const [isExplainerOpen, setIsExplainerOpen] = useState(false);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [userMessage, setUserMessage] = useState("");
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('quizResults');
@@ -45,11 +54,81 @@ export default function ResultsScreen() {
     }
   }, [setLocation]);
 
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatHistory]);
+
+  const chatMutation = useMutation({
+    mutationFn: async (message: string) => {
+      if (!sessionId) throw new Error('No session ID');
+      const response = await apiRequest('POST', `/api/sessions/${sessionId}/chat`, { message });
+      return await response.json() as { message: ChatMessage; history: ChatMessage[] };
+    },
+    onSuccess: (data) => {
+      setChatHistory(data.history);
+      setUserMessage("");
+    },
+    onError: (error) => {
+      console.error('Chat error:', error);
+    }
+  });
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userMessage.trim() || chatMutation.isPending) return;
+    chatMutation.mutate(userMessage);
+  };
+
   if (!results) {
     return null;
   }
 
   const questions = results.questions;
+
+  const handleOpenExplainer = async () => {
+    setIsExplainerOpen(true);
+    
+    if (chatHistory.length === 0 && results) {
+      const wrongAnswers = results.attempt.answers.filter(a => !a.isCorrect);
+      
+      let contextMessage = `I just completed a quiz on "${topicTitle}" and got ${results.score}% mastery score (${results.accuracyScore}% accuracy, ${results.confidenceScore}% confidence, ${results.speedScore}% speed). I answered ${results.correctCount}/${results.totalQuestions} questions correctly.\n\n`;
+      
+      if (wrongAnswers.length > 0) {
+        contextMessage += `Here are the ${wrongAnswers.length} question${wrongAnswers.length > 1 ? 's' : ''} I got wrong:\n\n`;
+        
+        wrongAnswers.forEach((answer, idx) => {
+          const question = questions?.find(q => q.id === answer.questionId);
+          if (question) {
+            contextMessage += `Question ${questions.indexOf(question) + 1}: ${question.question}\n`;
+            contextMessage += `Options: ${question.options.join(', ')}\n`;
+            contextMessage += `My answer: ${answer.selectedAnswer}\n`;
+            contextMessage += `Correct answer: ${question.correctAnswer}\n`;
+            contextMessage += `My confidence: ${answer.confidence}%\n`;
+            contextMessage += `Time spent: ${answer.timeSpent} seconds\n`;
+            if (question.explanation) {
+              contextMessage += `Explanation: ${question.explanation}\n`;
+            }
+            contextMessage += '\n';
+          }
+        });
+        
+        contextMessage += `Can you help me understand what I got wrong and how to approach these concepts correctly?`;
+      } else {
+        contextMessage += `I got all questions correct! Here's a summary:\n\n`;
+        results.attempt.answers.forEach((answer, idx) => {
+          const question = questions?.[idx];
+          if (question) {
+            contextMessage += `Q${idx + 1}: ${question.question}\n`;
+            contextMessage += `My answer: ${answer.selectedAnswer} ✓\n`;
+            contextMessage += `Confidence: ${answer.confidence}%\n\n`;
+          }
+        });
+        contextMessage += `Can you help me deepen my understanding of these concepts?`;
+      }
+      
+      chatMutation.mutate(contextMessage);
+    }
+  };
 
   const masteryDisplay = results.masteryLevel === "excellent" ? "Excellent!" : 
                          results.masteryLevel === "good" ? "Good Progress" : 
@@ -237,10 +316,7 @@ export default function ResultsScreen() {
               variant="outline" 
               size="lg" 
               className="w-full border-2 border-purple-200 dark:border-purple-900 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/20"
-              onClick={() => {
-                // TODO: Implement Ask AI Explainer functionality
-                alert("Ask AI Explainer functionality coming soon!");
-              }}
+              onClick={handleOpenExplainer}
               data-testid="button-ask-ai"
             >
               <MessageCircle className="mr-2 h-5 w-5" />
@@ -276,6 +352,77 @@ export default function ResultsScreen() {
           </div>
         </div>
       </main>
+
+      {/* AI Explainer Dialog */}
+      <Dialog open={isExplainerOpen} onOpenChange={setIsExplainerOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageCircle className="h-5 w-5" />
+              AI Explainer
+            </DialogTitle>
+            <DialogDescription>
+              Ask questions about your quiz results and get personalized explanations
+            </DialogDescription>
+          </DialogHeader>
+
+          <ScrollArea className="flex-1 pr-4">
+            <div className="space-y-4 py-4">
+              {chatHistory.length === 0 && !chatMutation.isPending && (
+                <div className="text-center py-8 text-muted-foreground">
+                  <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                  <p>Ask me anything about your quiz results!</p>
+                </div>
+              )}
+
+              {chatHistory.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  data-testid={`explainer-message-${msg.role}-${idx}`}
+                >
+                  <div
+                    className={`max-w-[80%] rounded-lg p-4 ${
+                      msg.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted'
+                    }`}
+                  >
+                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                  </div>
+                </div>
+              ))}
+
+              {chatMutation.isPending && (
+                <div className="flex justify-start">
+                  <div className="max-w-[80%] rounded-lg p-4 bg-muted">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  </div>
+                </div>
+              )}
+
+              <div ref={chatEndRef} />
+            </div>
+          </ScrollArea>
+
+          <form onSubmit={handleSendMessage} className="flex gap-2 pt-4 border-t">
+            <Input
+              value={userMessage}
+              onChange={(e) => setUserMessage(e.target.value)}
+              placeholder="Ask about specific questions..."
+              disabled={chatMutation.isPending}
+              data-testid="input-explainer-message"
+            />
+            <Button
+              type="submit"
+              disabled={!userMessage.trim() || chatMutation.isPending}
+              data-testid="button-send-explainer"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
