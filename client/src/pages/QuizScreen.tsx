@@ -143,8 +143,8 @@ export default function QuizScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
+      <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
         <div className="container mx-auto px-6 py-4">
           <div className="space-y-1">
             <h1 className="text-2xl font-bold font-heading" data-testid="text-topic-title">{topicTitle || 'Quiz'}</h1>
@@ -153,7 +153,8 @@ export default function QuizScreen() {
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-8">
+      <main className="flex-1 overflow-y-auto">
+        <div className="container mx-auto px-6 py-8">
         <div className="max-w-2xl mx-auto space-y-8">
           <div className="space-y-2">
             <div className="flex justify-between items-center text-sm">
@@ -239,6 +240,7 @@ export default function QuizScreen() {
             </CardContent>
           </Card>
         </div>
+      </div>
       </main>
     </div>
   );

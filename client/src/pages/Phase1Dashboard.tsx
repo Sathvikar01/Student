@@ -108,14 +108,15 @@ export default function Phase1Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
+      <header className="border-b flex-shrink-0">
         <div className="container mx-auto px-6 py-4">
           <h1 className="text-2xl font-bold font-heading">Learning Dashboard</h1>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-8">
+      <main className="flex-1 overflow-y-auto">
+        <div className="container mx-auto px-6 py-8">
         <div className="max-w-4xl mx-auto space-y-8">
           <Card>
             <CardHeader>
@@ -301,6 +302,7 @@ export default function Phase1Dashboard() {
               </CardContent>
             </Card>
           )}
+        </div>
         </div>
       </main>
     </div>

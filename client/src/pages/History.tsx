@@ -92,10 +92,11 @@ export default function History() {
   ) || [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
       <AppHeader />
       
-      <main className="container mx-auto px-6 py-8 space-y-8">
+      <main className="flex-1 overflow-y-auto">
+        <div className="container mx-auto px-6 py-8 space-y-8">
         <div className="space-y-2">
           <h1 className="text-4xl font-bold font-heading" data-testid="text-history-title">Learning History</h1>
           <p className="text-xl text-muted-foreground">Review your past learning sessions</p>
@@ -290,6 +291,7 @@ export default function History() {
             ))}
           </div>
         )}
+        </div>
       </main>
     </div>
   );

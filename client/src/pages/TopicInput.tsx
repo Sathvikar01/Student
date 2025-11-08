@@ -67,7 +67,7 @@ export default function TopicInput() {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
+    <div className="h-screen bg-background overflow-y-auto flex items-center justify-center p-6">
       <div className="w-full max-w-2xl space-y-8">
         <div className="text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">

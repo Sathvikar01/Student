@@ -163,8 +163,8 @@ Make it engaging and easy to understand!`;
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
+      <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
@@ -180,7 +180,8 @@ Make it engaging and easy to understand!`;
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-8 space-y-8">
+      <main className="flex-1 overflow-y-auto">
+        <div className="container mx-auto px-6 py-8 space-y-8">
         <Card className="h-[600px] flex flex-col">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -371,6 +372,7 @@ Make it engaging and easy to understand!`;
             </CardContent>
           </Card>
         )}
+        </div>
       </main>
     </div>
   );

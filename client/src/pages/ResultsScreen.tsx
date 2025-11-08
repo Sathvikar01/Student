@@ -164,15 +164,16 @@ export default function ResultsScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      <header className="border-b bg-background/95 backdrop-blur sticky top-0 z-10">
+    <div className="h-screen bg-gradient-to-b from-background to-muted/20 flex flex-col overflow-hidden">
+      <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
         <div className="container mx-auto px-6 py-4">
           <h1 className="text-2xl font-bold font-heading">Quiz Complete!</h1>
           <p className="text-sm text-muted-foreground">Topic: {topicTitle}</p>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-8">
+      <main className="flex-1 overflow-y-auto">
+        <div className="container mx-auto px-6 py-8">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Mastery Score Card */}
           <Card className="border-2">
@@ -363,6 +364,7 @@ export default function ResultsScreen() {
               </Button>
             </div>
           </div>
+        </div>
         </div>
       </main>
 
