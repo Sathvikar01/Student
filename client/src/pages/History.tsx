@@ -125,12 +125,6 @@ export default function History() {
                       </CardDescription>
                     </div>
                     <div className="flex gap-2 items-start">
-                      <Badge variant="secondary" data-testid={`badge-session-mode-${session.id}`}>
-                        {session.learningMode}
-                      </Badge>
-                      <Badge variant={session.status === 'completed' ? 'default' : 'outline'} data-testid={`badge-session-status-${session.id}`}>
-                        {session.status}
-                      </Badge>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button 
