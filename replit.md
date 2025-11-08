@@ -54,16 +54,21 @@ Preferred communication style: Simple, everyday language.
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
 - `/` - TopicInput page with tabs for topic entry or PDF upload
 - `/collections/:id` - CollectionView page showing lessons and progress
-- `/learning` - LearningScreen (Explainer Agent chat interface)
-- `/visualization` - Optional interactive visualization view
+- `/learning` - LearningScreen (Full-screen ChatGPT-style chat interface)
 - `/quiz` - Quiz interface
 - `/results` - Quiz results with Review Mode
 
 **Learning Flow Navigation:**
 1. Home page → Enter topic OR upload PDF → Collection created
-2. Collection view → Click "Start" on lesson → Learning screen
-3. Learning → Quiz → Results → Flashcards
-4. Back to Collection view → Next lesson unlocked if previous completed
+2. Collection view → Click "Start" on lesson → Learning screen (full-screen chat)
+3. Learning screen features:
+   - ChatGPT/Perplexity-style full-screen chat interface
+   - User messages appear on right with primary background
+   - AI responses on left with avatar and full-width markdown rendering
+   - Visualizations appear as floating card messages within the chat
+   - Fixed input bar at bottom with quick action buttons
+4. Learning → Quiz → Results → Flashcards
+5. Back to Collection view → Next lesson unlocked if previous completed
 
 **Collection Architecture:**
 - Each topic/PDF creates a Collection containing 2-4 progressive lessons

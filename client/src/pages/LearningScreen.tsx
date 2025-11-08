@@ -1,10 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { TextShimmer } from "@/components/ui/text-shimmer";
-import { ArrowRight, Clock, Send, Loader2, Code2, MessageCircle } from "lucide-react";
+import { ArrowRight, Clock, Send, Loader2, Code2, MessageCircle, Sparkles, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -23,6 +22,7 @@ export default function LearningScreen() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [showVisualization, setShowVisualization] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -80,6 +80,7 @@ export default function LearningScreen() {
     onSuccess: (data) => {
       setChatHistory(data.history);
       setUserMessage("");
+      inputRef.current?.focus();
     },
     onError: (error: any) => {
       toast({
@@ -105,24 +106,16 @@ export default function LearningScreen() {
   }, [chatHistory]);
 
   useEffect(() => {
-    // Only send initial message if:
-    // 1. Session data has loaded
-    // 2. We haven't checked yet (check sessionStorage to persist across component mounts)
-    // 3. Server's chat history is truly empty
     if (!isLoadingSession && sessionData && sessionId && topicTitle && !chatMutation.isPending) {
-      // Use sessionStorage to track if we've already checked this session
       const storageKey = `initialMessage_${sessionId}`;
       const hasChecked = sessionStorage.getItem(storageKey);
       
       if (!hasChecked) {
-        // Mark that we've checked to prevent future checks (persists across navigation)
         sessionStorage.setItem(storageKey, 'true');
         
-        // Check if the server already has chat history
         const serverChatHistory = sessionData.chatHistory as ChatMessage[] | undefined;
         const hasExistingChat = serverChatHistory && serverChatHistory.length > 0;
         
-        // Only send the initial message if there's no existing chat on the server
         if (!hasExistingChat) {
           const initialMessage = `Please teach me about "${topicTitle}". Structure your explanation as follows:
 
@@ -148,11 +141,6 @@ Make it engaging and easy to understand!`;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleContinue = () => {
-    console.log('Learning completed, time spent:', timeSpent);
-    setLocation('/quiz-screen');
-  };
-
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!userMessage.trim() || chatMutation.isPending) return;
@@ -165,11 +153,12 @@ Make it engaging and easy to understand!`;
 
   return (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
+      {/* Header */}
       <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
-        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <h1 className="text-lg sm:text-2xl font-bold font-heading truncate">Learning: {topicTitle}</h1>
+              <h1 className="text-base sm:text-lg font-semibold truncate">{topicTitle}</h1>
             </div>
             <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
               <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-muted-foreground">
@@ -182,198 +171,199 @@ Make it engaging and easy to understand!`;
         </div>
       </header>
 
+      {/* Chat Messages Area */}
       <main className="flex-1 overflow-y-auto">
-        <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-6 sm:space-y-8">
-        <Card className="h-[500px] sm:h-[600px] flex flex-col">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <MessageCircle className="h-5 w-5" />
-              <CardTitle>Ask Questions About {topicTitle}</CardTitle>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {chatHistory.length === 0 && !chatMutation.isPending && (
+            <div className="text-center py-12 space-y-4">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
+                <MessageCircle className="h-8 w-8 text-primary" />
+              </div>
+              <h2 className="text-2xl font-bold">Start Learning {topicTitle}</h2>
+              <p className="text-muted-foreground max-w-md mx-auto">
+                Ask anything, request examples, or dive deep into concepts. Your AI tutor is ready to help!
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Chat with AI to learn concepts, ask for examples, or clarify doubts
-            </p>
-          </CardHeader>
-          <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
-            <ScrollArea className="flex-1 pr-4">
-              <div className="space-y-4" data-testid="chat-messages">
-                {chatHistory.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <MessageCircle className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p className="font-medium">Start a conversation!</p>
-                    <p className="text-sm mt-1">Ask anything about {topicTitle}</p>
-                  </div>
-                )}
-                {chatHistory
-                  .filter((msg) => {
-                    // Hide the initial system prompt (only show the AI's response)
-                    if (msg.role === 'user' && msg.content.includes('Please teach me about') && msg.content.includes('Structure your explanation')) {
-                      console.log('[LearningScreen] Hiding initial system prompt');
-                      return false;
-                    }
-                    return true;
-                  })
-                  .map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                      data-testid={`message-${msg.role}-${idx}`}
-                    >
-                      <div
-                        className={`max-w-[85%] sm:max-w-[80%] rounded-lg px-3 py-2 sm:px-4 bg-muted`}
-                      >
-                        <div className="text-xs sm:text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
+          )}
+
+          <div className="space-y-6" data-testid="chat-messages">
+            {chatHistory
+              .filter((msg) => {
+                if (msg.role === 'user' && msg.content.includes('Please teach me about') && msg.content.includes('Structure your explanation')) {
+                  console.log('[LearningScreen] Hiding initial system prompt');
+                  return false;
+                }
+                return true;
+              })
+              .map((msg, idx) => (
+                <div key={idx} data-testid={`message-${msg.role}-${idx}`}>
+                  {msg.role === 'user' ? (
+                    // User message (right-aligned, compact)
+                    <div className="flex justify-end">
+                      <div className="bg-primary text-primary-foreground rounded-2xl px-4 py-2.5 max-w-[85%] sm:max-w-[75%]">
+                        <p className="text-sm sm:text-base whitespace-pre-wrap break-words">
+                          {msg.content}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    // AI message (left-aligned, full width)
+                    <div className="flex gap-3 sm:gap-4">
+                      <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div className="prose prose-sm sm:prose-base dark:prose-invert max-w-none prose-p:my-3 prose-headings:my-3 prose-ul:my-2 prose-ol:my-2 prose-li:my-1 prose-pre:my-3">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
                             {msg.content}
                           </ReactMarkdown>
                         </div>
                       </div>
                     </div>
-                  ))}
-                {chatMutation.isPending && (
-                  <div className="flex justify-start">
-                    <div className="bg-muted rounded-lg px-4 py-3 flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <TextShimmer className="text-sm">AI is thinking...</TextShimmer>
-                    </div>
-                  </div>
-                )}
-                <div ref={chatEndRef} />
-              </div>
-            </ScrollArea>
-            <div className="space-y-2 sm:space-y-3">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setLocation('/flashcards')}
-                  data-testid="button-quick-flashcards"
-                >
-                  View Flashcards
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setLocation('/quiz-screen')}
-                  data-testid="button-quick-quiz"
-                >
-                  Take Quiz
-                </Button>
-              </div>
-              <form onSubmit={handleSendMessage} className="flex gap-2">
-                <Input
-                  value={userMessage}
-                  onChange={(e) => setUserMessage(e.target.value)}
-                  placeholder="Ask a question..."
-                  disabled={chatMutation.isPending}
-                  data-testid="input-chat-message"
-                  className="text-sm sm:text-base"
-                />
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={!userMessage.trim() || chatMutation.isPending}
-                  data-testid="button-send-message"
-                >
-                  {chatMutation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
                   )}
-                </Button>
-              </form>
-            </div>
-          </CardContent>
-        </Card>
+                </div>
+              ))}
 
-        {!showVisualization && (
-          <Card className="border-dashed">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold mb-1 flex items-center gap-2">
-                    <Code2 className="h-5 w-5" />
-                    Want to see it visually?
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Generate an interactive visualization to see {topicTitle} in action
-                  </p>
+            {chatMutation.isPending && (
+              <div className="flex gap-3 sm:gap-4">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Sparkles className="h-4 w-4 text-primary" />
                 </div>
-                <Button
-                  onClick={handleViewVisualization}
-                  data-testid="button-view-visualization"
-                  variant="outline"
-                >
-                  View Visualization
-                </Button>
+                <div className="flex items-center gap-2 bg-muted rounded-2xl px-4 py-3">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <TextShimmer className="text-sm">Thinking...</TextShimmer>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-        )}
+            )}
 
-        {showVisualization && (
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Code2 className="h-5 w-5" />
-                <CardTitle>Interactive Visualization</CardTitle>
+            {/* Visualization as a floating message */}
+            {showVisualization && (
+              <div className="flex gap-3 sm:gap-4" data-testid="visualization-message">
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Code2 className="h-4 w-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <Card className="border-2 border-primary/20 shadow-lg">
+                    <CardContent className="p-0">
+                      {isLoadingViz ? (
+                        <div className="flex flex-col items-center justify-center py-20 gap-4" data-testid="loader-generating">
+                          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                          <TextShimmer as="p" className="text-lg font-medium">
+                            Generating Interactive Visualization...
+                          </TextShimmer>
+                          <p className="text-sm text-muted-foreground">Using AI to create custom code</p>
+                        </div>
+                      ) : visualization ? (
+                        <div className="relative">
+                          <div className="bg-muted/50 px-4 py-3 border-b flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Code2 className="h-4 w-4" />
+                              <p className="text-sm font-medium">Interactive Visualization</p>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              onClick={() => setShowVisualization(false)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          {visualization.instructions && (
+                            <div className="bg-muted/30 px-4 py-2 text-xs sm:text-sm text-muted-foreground border-b">
+                              {visualization.instructions}
+                            </div>
+                          )}
+                          <div className="overflow-hidden" data-testid="visualization-container">
+                            <iframe
+                              srcDoc={visualization.code}
+                              sandbox="allow-scripts"
+                              className="w-full h-[500px] sm:h-[600px]"
+                              title="Interactive Visualization"
+                              data-testid="visualization-iframe"
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-12 text-muted-foreground">
+                          Unable to load visualization
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
-              {visualization?.instructions && (
-                <p className="text-sm text-muted-foreground mt-2">
-                  {visualization.instructions}
-                </p>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {isLoadingViz ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-4" data-testid="loader-generating">
-                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                  <TextShimmer as="p" className="text-lg font-medium">
-                    Generating Interactive Visualization...
-                  </TextShimmer>
-                  <p className="text-sm text-muted-foreground">Using Gemini 2.5 Pro to create custom code</p>
-                </div>
-              ) : visualization ? (
-                <>
-                  <div className="border rounded-lg overflow-hidden" data-testid="visualization-container">
-                    <iframe
-                      srcDoc={visualization.code}
-                      sandbox="allow-scripts"
-                      className="w-full h-[600px]"
-                      title="Algorithm Visualization"
-                      data-testid="visualization-iframe"
-                    />
-                  </div>
-                  <div className="flex gap-3 pt-4 border-t">
-                    <Button
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => setLocation('/flashcards')}
-                      data-testid="button-viz-flashcards"
-                    >
-                      View Flashcards
-                    </Button>
-                    <Button
-                      className="flex-1"
-                      onClick={() => setLocation('/quiz-screen')}
-                      data-testid="button-viz-quiz"
-                    >
-                      Take Quiz
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  Unable to load visualization
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+            )}
+
+            <div ref={chatEndRef} />
+          </div>
         </div>
       </main>
+
+      {/* Bottom Input Area - Fixed */}
+      <div className="border-t bg-background/95 backdrop-blur flex-shrink-0">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+          {/* Quick Action Buttons */}
+          <div className="flex flex-wrap gap-2">
+            {!showVisualization && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleViewVisualization}
+                data-testid="button-view-visualization"
+                className="text-xs sm:text-sm"
+              >
+                <Code2 className="mr-1.5 h-3.5 w-3.5" />
+                Generate Visualization
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLocation('/flashcards')}
+              data-testid="button-quick-flashcards"
+              className="text-xs sm:text-sm"
+            >
+              View Flashcards
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setLocation('/quiz-screen')}
+              data-testid="button-quick-quiz"
+              className="text-xs sm:text-sm bg-primary hover:bg-primary/90"
+            >
+              Take Quiz
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Button>
+          </div>
+
+          {/* Message Input */}
+          <form onSubmit={handleSendMessage} className="flex gap-2">
+            <Input
+              ref={inputRef}
+              value={userMessage}
+              onChange={(e) => setUserMessage(e.target.value)}
+              placeholder="Ask a question or request an example..."
+              disabled={chatMutation.isPending}
+              data-testid="input-chat-message"
+              className="text-sm sm:text-base h-12 rounded-full px-5"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!userMessage.trim() || chatMutation.isPending}
+              data-testid="button-send-message"
+              className="h-12 w-12 rounded-full flex-shrink-0"
+            >
+              {chatMutation.isPending ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <Send className="h-5 w-5" />
+              )}
+            </Button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
