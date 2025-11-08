@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { CheckCircle2, XCircle, Clock, TrendingUp, ArrowRight, Lightbulb } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, TrendingUp, ArrowRight, Lightbulb, LayoutDashboard, Brain } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
 
@@ -122,30 +122,74 @@ export default function ResultsScreen() {
             <CardHeader>
               <div className="flex items-center gap-3">
                 <Lightbulb className="h-6 w-6 text-primary" />
-                <CardTitle className="font-heading">Next Steps</CardTitle>
+                <CardTitle className="font-heading">AI Recommendation</CardTitle>
               </div>
             </CardHeader>
             <CardContent>
-              <CardDescription className="text-base mb-4">{results.recommendation}</CardDescription>
-              <Button
-                size="lg"
-                onClick={() => setLocation('/flashcards')}
-                data-testid="button-view-flashcards"
-              >
-                View Flashcards <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
+              <CardDescription className="text-base">{results.recommendation}</CardDescription>
             </CardContent>
           </Card>
 
-          <div className="flex justify-center">
-            <Button
-              variant="outline"
-              onClick={() => setLocation('/phase1-dashboard')}
-              data-testid="button-dashboard"
-            >
-              Go to Dashboard
-            </Button>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-heading">What's Next?</CardTitle>
+              <CardDescription>Choose how you'd like to continue your learning journey</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Card className="border-2 hover-elevate cursor-pointer" onClick={() => setLocation('/flashcards')}>
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <Brain className="h-6 w-6 text-primary" />
+                      </div>
+                      <h3 className="font-semibold text-lg">Review Flashcards</h3>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Reinforce your learning with AI-generated flashcards for spaced repetition
+                    </p>
+                    <Button 
+                      className="w-full" 
+                      data-testid="button-view-flashcards"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLocation('/flashcards');
+                      }}
+                    >
+                      View Flashcards <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-2 hover-elevate cursor-pointer" onClick={() => setLocation('/phase1-dashboard')}>
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <LayoutDashboard className="h-6 w-6 text-primary" />
+                      </div>
+                      <h3 className="font-semibold text-lg">Go to Dashboard</h3>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      View your progress, track mastery levels, and explore other topics
+                    </p>
+                    <Button 
+                      className="w-full" 
+                      variant="outline"
+                      data-testid="button-dashboard"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLocation('/phase1-dashboard');
+                      }}
+                    >
+                      Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </CardContent>
+          </Card>
         </div>
       </main>
     </div>
