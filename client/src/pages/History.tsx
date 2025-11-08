@@ -18,6 +18,13 @@ export default function History() {
 
   const { data: sessions, isLoading } = useQuery<LearningSession[]>({
     queryKey: ['/api/users', userId, 'sessions'],
+    queryFn: async () => {
+      const response = await fetch(`/api/users/${userId}/sessions`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch sessions');
+      }
+      return response.json();
+    },
     enabled: !!userId
   });
 
@@ -26,7 +33,13 @@ export default function History() {
   };
 
   const getChatHistoryLength = (session: LearningSession) => {
-    return Array.isArray(session.chatHistory) ? session.chatHistory.length : 0;
+    if (!Array.isArray(session.chatHistory)) return 0;
+    const chatMessages = session.chatHistory as ChatMessage[];
+    return chatMessages.filter(msg => 
+      !(msg.role === 'user' && 
+        msg.content.includes('Please teach me about') && 
+        msg.content.includes('Structure your explanation'))
+    ).length;
   };
 
   const hasVisualization = (session: LearningSession) => {
