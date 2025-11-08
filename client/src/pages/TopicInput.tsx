@@ -8,6 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/session-context";
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { LearningSession } from "@shared/schema";
 
 export default function TopicInput() {
@@ -67,14 +68,17 @@ export default function TopicInput() {
   ];
 
   return (
-    <div className="h-screen bg-background overflow-y-auto flex items-center justify-center p-6">
-      <div className="w-full max-w-2xl space-y-8">
-        <div className="text-center space-y-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-            <Sparkles className="h-8 w-8 text-primary" />
+    <div className="h-screen bg-background overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+      <div className="absolute top-4 right-4 z-10">
+        <ThemeToggle />
+      </div>
+      <div className="w-full max-w-2xl space-y-6 sm:space-y-8">
+        <div className="text-center space-y-3 sm:space-y-4">
+          <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-primary/10 mb-2 sm:mb-4">
+            <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
           </div>
-          <h1 className="text-4xl font-bold font-heading">What do you want to learn?</h1>
-          <p className="text-xl text-muted-foreground">
+          <h1 className="text-3xl sm:text-4xl font-bold font-heading px-4">What do you want to learn?</h1>
+          <p className="text-lg sm:text-xl text-muted-foreground px-4">
             Enter any topic you'd like to explore
           </p>
         </div>
@@ -94,7 +98,7 @@ export default function TopicInput() {
                   placeholder="e.g., Photosynthesis, World War II, Calculus..."
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="text-lg h-12"
+                  className="text-base sm:text-lg h-11 sm:h-12"
                   data-testid="input-topic"
                   autoFocus
                 />
@@ -140,11 +144,12 @@ export default function TopicInput() {
           </div>
         </div>
 
-        <div className="flex justify-center gap-3 pt-4">
+        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-4">
           <Button
             variant="outline"
             onClick={() => setLocation('/phase1-dashboard')}
             data-testid="button-view-dashboard"
+            className="w-full sm:w-auto"
           >
             <LayoutDashboard className="mr-2 h-4 w-4" />
             View Dashboard
@@ -153,6 +158,7 @@ export default function TopicInput() {
             variant="outline"
             onClick={() => setLocation('/history')}
             data-testid="button-view-history"
+            className="w-full sm:w-auto"
           >
             <History className="mr-2 h-4 w-4" />
             View History
