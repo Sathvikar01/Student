@@ -40,6 +40,7 @@ export interface IStorage {
   createSession(session: InsertLearningSession): Promise<LearningSession>;
   getSession(id: string): Promise<LearningSession | undefined>;
   updateSession(id: string, updates: Partial<LearningSession>): Promise<LearningSession>;
+  deleteSession(id: string): Promise<void>;
   logInteraction(sessionId: string, log: InteractionLog): Promise<void>;
   getUserSessions(userId: string): Promise<LearningSession[]>;
   
@@ -110,6 +111,12 @@ export class DatabaseStorage implements IStorage {
       throw new Error(`Session ${id} not found`);
     }
     return updated;
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    await db
+      .delete(learningSessions)
+      .where(eq(learningSessions.id, id));
   }
 
   async logInteraction(sessionId: string, log: InteractionLog): Promise<void> {

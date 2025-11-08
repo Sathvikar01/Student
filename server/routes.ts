@@ -60,6 +60,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/sessions/:id", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      await storage.deleteSession(req.params.id);
+      console.log(`[Session Deleted] ID: ${req.params.id}, Topic: ${session.topicTitle}`);
+      
+      res.json({ success: true, message: "Session deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting session:", error);
+      res.status(500).json({ error: "Failed to delete session" });
+    }
+  });
+
   app.post("/api/sessions/:id/interactions", async (req, res) => {
     try {
       const { event, metadata } = req.body;
