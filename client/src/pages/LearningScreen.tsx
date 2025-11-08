@@ -10,6 +10,8 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { GeneratedVisualization, ChatMessage } from "@shared/schema";
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 export default function LearningScreen() {
   const [, setLocation] = useLocation();
@@ -106,7 +108,8 @@ export default function LearningScreen() {
 1. **Analogy**: Start with a simple analogy to help me understand
 2. **Explanation**: Explain what it is clearly and concisely
 3. **Real-Life Example**: Provide a practical, real-world example
-4. **TL;DR**: Summarize the key points in 2-3 sentences
+4. **Fun Fact**: Share an interesting or surprising fact related to this topic
+5. **TL;DR**: Summarize the key points in 2-3 sentences
 
 Make it engaging and easy to understand!`;
       
@@ -189,7 +192,11 @@ Make it engaging and easy to understand!`;
                           : 'bg-muted'
                       }`}
                     >
-                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                      <div className="text-sm prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {msg.content}
+                        </ReactMarkdown>
+                      </div>
                     </div>
                   </div>
                 ))}
