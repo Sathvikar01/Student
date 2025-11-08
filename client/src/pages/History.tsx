@@ -1,20 +1,24 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useSession } from "@/lib/session-context";
 import AppHeader from "@/components/AppHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Clock, MessageSquare, Eye, Calendar, Code2, Sparkles } from "lucide-react";
+import { Clock, MessageSquare, Eye, Calendar, Code2, Sparkles, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { LearningSession, ChatMessage, GeneratedVisualization } from "@shared/schema";
 
 export default function History() {
   const { userId } = useSession();
+  const { toast } = useToast();
 
   const { data: sessions, isLoading } = useQuery<LearningSession[]>({
     queryKey: ['/api/users', userId, 'sessions'],
@@ -26,6 +30,27 @@ export default function History() {
       return response.json();
     },
     enabled: !!userId
+  });
+
+  const deleteSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      await apiRequest('DELETE', `/api/sessions/${sessionId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/users', userId, 'sessions'] });
+      toast({
+        title: "Session deleted",
+        description: "The learning session has been permanently deleted.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete session. Please try again.",
+        variant: "destructive"
+      });
+      console.error('Failed to delete session:', error);
+    }
   });
 
   const formatDate = (date: Date) => {
@@ -99,13 +124,47 @@ export default function History() {
                         </span>
                       </CardDescription>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 items-start">
                       <Badge variant="secondary" data-testid={`badge-session-mode-${session.id}`}>
                         {session.learningMode}
                       </Badge>
                       <Badge variant={session.status === 'completed' ? 'default' : 'outline'} data-testid={`badge-session-status-${session.id}`}>
                         {session.status}
                       </Badge>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            data-testid={`button-delete-${session.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Learning Session?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete the session for <strong>"{session.topicTitle}"</strong>? 
+                              This will permanently delete all chat history, visualizations, and quiz data. 
+                              This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel data-testid={`button-cancel-delete-${session.id}`}>
+                              Cancel
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => deleteSessionMutation.mutate(session.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              data-testid={`button-confirm-delete-${session.id}`}
+                            >
+                              Delete Session
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 </CardHeader>
