@@ -32,7 +32,9 @@ export default function TopicInput() {
         topicTitle,
         learningMode: 'explainer'
       });
-      setLocation('/learning');
+      setTimeout(() => {
+        setLocation('/learning');
+      }, 0);
     },
     onError: (error) => {
       toast({
