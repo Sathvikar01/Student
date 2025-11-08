@@ -5,7 +5,15 @@ interface SessionContextValue {
   userId: string;
   topicTitle: string | null;
   learningMode: "visual" | "explainer" | null;
-  setSessionData: (data: { sessionId: string; topicTitle: string; learningMode: "visual" | "explainer" }) => void;
+  collectionId: string | null;
+  lessonId: string | null;
+  setSessionData: (data: { 
+    sessionId: string; 
+    topicTitle: string; 
+    learningMode: "visual" | "explainer";
+    collectionId?: string;
+    lessonId?: string;
+  }) => void;
   clearSession: () => void;
 }
 
@@ -15,22 +23,34 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [topicTitle, setTopicTitle] = useState<string | null>(null);
   const [learningMode, setLearningMode] = useState<"visual" | "explainer" | null>(null);
+  const [collectionId, setCollectionId] = useState<string | null>(null);
+  const [lessonId, setLessonId] = useState<string | null>(null);
   const userId = "demo-user-001";
 
-  const setSessionData = useCallback((data: { sessionId: string; topicTitle: string; learningMode: "visual" | "explainer" }) => {
+  const setSessionData = useCallback((data: { 
+    sessionId: string; 
+    topicTitle: string; 
+    learningMode: "visual" | "explainer";
+    collectionId?: string;
+    lessonId?: string;
+  }) => {
     setSessionId(data.sessionId);
     setTopicTitle(data.topicTitle);
     setLearningMode(data.learningMode);
+    setCollectionId(data.collectionId || null);
+    setLessonId(data.lessonId || null);
   }, []);
 
   const clearSession = useCallback(() => {
     setSessionId(null);
     setTopicTitle(null);
     setLearningMode(null);
+    setCollectionId(null);
+    setLessonId(null);
   }, []);
 
   return (
-    <SessionContext.Provider value={{ sessionId, userId, topicTitle, learningMode, setSessionData, clearSession }}>
+    <SessionContext.Provider value={{ sessionId, userId, topicTitle, learningMode, collectionId, lessonId, setSessionData, clearSession }}>
       {children}
     </SessionContext.Provider>
   );

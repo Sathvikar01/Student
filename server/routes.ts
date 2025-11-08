@@ -622,16 +622,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Must provide either PDF file or topic title" });
       }
 
-      const lessonPlan = await analyzePDFAndCreateLessonPlan(content);
+      const lessonPlan = await analyzePDFAndCreateLessonPlan(content, userId);
 
       const collection = await storage.createCollection({
         userId,
-        title: lessonPlan.title,
+        title: lessonPlan.collectionTitle,
         description: lessonPlan.description,
         fileName,
         fileContent: content,
         totalLessons: lessonPlan.lessons.length,
-        estimatedDuration: lessonPlan.estimatedTotalDuration,
+        estimatedDuration: lessonPlan.estimatedDuration,
         difficulty: lessonPlan.difficulty
       });
 
