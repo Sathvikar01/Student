@@ -21,8 +21,17 @@ export default function CollectionView() {
     lessons: Lesson[];
     progress: UserLessonProgress[];
   }>({
-    queryKey: ['/api/collections', id, { userId }],
-    enabled: !!id
+    queryKey: ['/api/collections', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/collections/${id}?userId=${userId}`, {
+        credentials: "include"
+      });
+      if (!response.ok) {
+        throw new Error(`${response.status}: ${response.statusText}`);
+      }
+      return await response.json();
+    },
+    enabled: !!id && !!userId
   });
 
   const startLessonMutation = useMutation({
