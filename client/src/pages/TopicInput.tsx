@@ -41,8 +41,8 @@ export default function TopicInput() {
     },
     onError: (error) => {
       toast({
-        title: "Error",
-        description: "Failed to start learning session. Please try again.",
+        title: "Oops!",
+        description: "We couldn't start your session. Let's try that again?",
         variant: "destructive"
       });
       console.error('Failed to start session:', error);
@@ -75,8 +75,8 @@ export default function TopicInput() {
     },
     onSuccess: ({ collection }) => {
       toast({
-        title: "Success!",
-        description: `Created ${collection.totalLessons} lessons from your content`,
+        title: "Your learning path is ready!",
+        description: `We've created ${collection.totalLessons} lessons just for you`,
       });
       setTimeout(() => {
         setLocation(`/collections/${collection.id}`);
@@ -84,8 +84,8 @@ export default function TopicInput() {
     },
     onError: (error) => {
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to create lesson plan",
+        title: "Something went wrong",
+        description: error instanceof Error ? error.message : "We couldn't create your lessons. Want to try again?",
         variant: "destructive"
       });
       console.error('Failed to create collection:', error);
@@ -111,16 +111,16 @@ export default function TopicInput() {
     if (file) {
       if (file.type !== 'application/pdf') {
         toast({
-          title: "Invalid file",
-          description: "Please upload a PDF file",
+          title: "Not quite right",
+          description: "We need a PDF file for this to work",
           variant: "destructive"
         });
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
         toast({
-          title: "File too large",
-          description: "Maximum file size is 10MB",
+          title: "That's a big file!",
+          description: "Let's keep it under 10MB, okay?",
           variant: "destructive"
         });
         return;
@@ -135,11 +135,11 @@ export default function TopicInput() {
   };
 
   const popularTopics = [
-    "Bubble Sort",
-    "Binary Search",
-    "Linked Lists",
-    "Hash Tables",
-    "Dynamic Programming"
+    "Machine Learning Basics",
+    "Data Structures",
+    "Photosynthesis",
+    "World War II",
+    "Creative Writing"
   ];
 
   const isLoading = startSessionMutation.isPending || createCollectionMutation.isPending;
@@ -154,61 +154,67 @@ export default function TopicInput() {
           <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-primary/10 mb-2 sm:mb-4">
             <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold font-heading px-4">What do you want to learn?</h1>
-          <p className="text-lg sm:text-xl text-muted-foreground px-4">
-            Enter any topic you'd like to explore
+          <h1 className="text-3xl sm:text-5xl font-bold font-heading px-4">
+            What are you curious about?
+          </h1>
+          <p className="text-base sm:text-lg text-muted-foreground px-4 max-w-lg mx-auto">
+            Tell us what you want to learn, and we'll create a personalized learning path just for you
           </p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-heading">Choose Your Learning Method</CardTitle>
-            <CardDescription>
-              Start with a topic or upload a PDF to generate lessons
+        <Card className="border-2">
+          <CardHeader className="pb-4">
+            <CardTitle className="font-heading text-xl">Let's get started</CardTitle>
+            <CardDescription className="text-base">
+              Choose a topic you're interested in, or upload your own PDF to learn from
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="topic" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="topic" data-testid="tab-topic">
+                <TabsTrigger value="topic" data-testid="tab-topic" className="text-sm sm:text-base">
                   <FileText className="mr-2 h-4 w-4" />
-                  Topic
+                  Enter a topic
                 </TabsTrigger>
-                <TabsTrigger value="pdf" data-testid="tab-pdf">
+                <TabsTrigger value="pdf" data-testid="tab-pdf" className="text-sm sm:text-base">
                   <Upload className="mr-2 h-4 w-4" />
                   Upload PDF
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="topic">
-                <form onSubmit={handleTopicSubmit} className="space-y-6">
+              <TabsContent value="topic" className="space-y-2">
+                <form onSubmit={handleTopicSubmit} className="space-y-5">
                   <div className="space-y-2">
                     <Input
                       type="text"
-                      placeholder="e.g., Photosynthesis, World War II, Calculus..."
+                      placeholder="Type anything you want to learn about..."
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="text-base sm:text-lg h-11 sm:h-12"
+                      className="text-base sm:text-lg h-12 sm:h-13 border-2 focus-visible:ring-2"
                       data-testid="input-topic"
                       autoFocus
                     />
+                    <p className="text-xs sm:text-sm text-muted-foreground pl-1">
+                      Try "photosynthesis", "binary search", or "Renaissance art"
+                    </p>
                   </div>
 
                   <Button
                     type="submit"
                     size="lg"
-                    className="w-full"
+                    className="w-full h-12 text-base font-medium"
                     disabled={!topic.trim() || isLoading}
                     data-testid="button-continue-topic"
                   >
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Creating Lessons...
+                        Building your lessons...
                       </>
                     ) : (
                       <>
-                        Start Learning <ArrowRight className="ml-2 h-5 w-5" />
+                        Let's learn this!
+                        <ArrowRight className="ml-2 h-5 w-5" />
                       </>
                     )}
                   </Button>
@@ -216,9 +222,9 @@ export default function TopicInput() {
               </TabsContent>
 
               <TabsContent value="pdf">
-                <form onSubmit={handleFileSubmit} className="space-y-6">
+                <form onSubmit={handleFileSubmit} className="space-y-5">
                   <div className="space-y-4">
-                    <div className="border-2 border-dashed rounded-lg p-6 sm:p-8 text-center hover-elevate">
+                    <div className="border-2 border-dashed rounded-lg p-6 sm:p-8 text-center hover-elevate transition-colors">
                       <Input
                         type="file"
                         accept=".pdf"
@@ -228,23 +234,32 @@ export default function TopicInput() {
                         data-testid="input-pdf"
                       />
                       <label htmlFor="pdf-upload" className="cursor-pointer block">
-                        <Upload className="mx-auto h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground mb-4" />
+                        <div className="mx-auto w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                          <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
+                        </div>
                         <p className="text-base sm:text-lg font-medium mb-2">
-                          {selectedFile ? selectedFile.name : 'Click to upload PDF'}
+                          {selectedFile ? selectedFile.name : 'Drop your PDF here, or click to browse'}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          Maximum file size: 10MB
+                          We'll break it down into bite-sized lessons (max 10MB)
                         </p>
                       </label>
                     </div>
 
                     {selectedFile && (
-                      <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                        <div className="flex items-center space-x-2">
-                          <FileText className="h-5 w-5 text-primary" />
-                          <span className="text-sm font-medium truncate max-w-xs">
-                            {selectedFile.name}
-                          </span>
+                      <div className="flex items-center justify-between p-4 bg-success/10 border border-success/20 rounded-lg">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center flex-shrink-0">
+                            <FileText className="h-5 w-5 text-success" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate max-w-xs">
+                              {selectedFile.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Ready to analyze
+                            </p>
+                          </div>
                         </div>
                         <Button
                           type="button"
@@ -252,6 +267,7 @@ export default function TopicInput() {
                           size="sm"
                           onClick={() => setSelectedFile(null)}
                           data-testid="button-remove-file"
+                          className="flex-shrink-0"
                         >
                           Remove
                         </Button>
@@ -262,18 +278,19 @@ export default function TopicInput() {
                   <Button
                     type="submit"
                     size="lg"
-                    className="w-full"
+                    className="w-full h-12 text-base font-medium"
                     disabled={!selectedFile || isLoading}
                     data-testid="button-continue-pdf"
                   >
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Analyzing PDF...
+                        Analyzing your PDF...
                       </>
                     ) : (
                       <>
-                        Generate Lessons <ArrowRight className="ml-2 h-5 w-5" />
+                        Create my lessons
+                        <ArrowRight className="ml-2 h-5 w-5" />
                       </>
                     )}
                   </Button>
@@ -284,7 +301,7 @@ export default function TopicInput() {
         </Card>
 
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground text-center">Popular topics:</p>
+          <p className="text-sm font-medium text-muted-foreground text-center">Need inspiration? Try one of these:</p>
           <div className="flex flex-wrap gap-2 justify-center">
             {popularTopics.map((popularTopic) => (
               <Button
@@ -294,6 +311,7 @@ export default function TopicInput() {
                 onClick={() => handlePopularTopicClick(popularTopic)}
                 disabled={isLoading}
                 data-testid={`button-topic-${popularTopic.toLowerCase().replace(/\s+/g, '-')}`}
+                className="hover-elevate"
               >
                 {popularTopic}
               </Button>
@@ -309,7 +327,7 @@ export default function TopicInput() {
             className="w-full sm:w-auto"
           >
             <LayoutDashboard className="mr-2 h-4 w-4" />
-            View Dashboard
+            My Dashboard
           </Button>
           <Button
             variant="outline"
@@ -318,7 +336,7 @@ export default function TopicInput() {
             className="w-full sm:w-auto"
           >
             <History className="mr-2 h-4 w-4" />
-            View History
+            Learning History
           </Button>
         </div>
       </div>

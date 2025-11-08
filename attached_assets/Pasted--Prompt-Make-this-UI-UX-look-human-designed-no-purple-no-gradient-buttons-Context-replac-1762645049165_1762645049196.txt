@@ -1,0 +1,74 @@
+# Prompt — Make this UI/UX look human-designed (no purple, no gradient buttons)
+
+**Context (replace):**
+- Product: [PRODUCT NAME]
+- Primary user / persona: [PRIMARY USER / PERSONA]
+- Brand voice: [BRAND VOICE — e.g., "calm authoritative", "friendly & witty"]
+- Primary goal (conversion / task): [MAIN GOAL — e.g., "signup", "book ride"]
+- Constraints: [TECH / LEGAL / TIME / PLATFORM specifics]
+
+---
+
+You are a senior human-centered product designer. Design a UI/UX that **reads like a human-crafted design** — empathetic, nuanced, and practical — not a generic AI output. Follow every rule below exactly.
+
+## Must-do: Deliverables
+1. High-fidelity Figma file (or equivalent) with layers and components.
+2. Three distinct variant screens (A / B / C) for desktop and mobile (responsive).
+3. Design system: color tokens, typography scale, spacing scale, elevation, border radius, and component specs.
+4. Exportable CSS variables and a small React-friendly component file for primary button and input.
+5. Accessibility report (contrast ratios, keyboard nav checks, ARIA hints).
+6. 5-user rapid usability test script + success metrics to measure.
+7. Short rationale (2–4 sentences) for major decisions, linked to the persona and goal.
+
+## Hard constraints (strict)
+- **Do NOT use purple anywhere** (strict). No purple tints, accents, or backgrounds.
+- **Do NOT use gradient fills for buttons or primary controls**. Buttons must use solid fills or subtle strokes (no color gradients).
+- Avoid the following AI-tells: generic hero copy like “revolutionize”, excessive identical iconography, stocky generic photography, perfect symmetric spacing with no personality, and identical microcopy across all CTAs.
+- Ensure all primary CTAs are visually distinct and accessible.
+
+## Visual & copy guidance
+- Create 3 distinct visual directions (compact, airy, and expressive). Each must have different layout and tone.
+- Microcopy must feel specific to the persona (no lorem ipsum; no vague buzzwords). Include 3 headline alternatives and 2 CTA copy variations per screen.
+- Use human touches: slightly conversational lines, contextual empty states, helpful error messages, and short onboarding hints.
+- Avoid over-designing: prioritize clarity and scannability over ornamentation.
+
+## Accessibility & robustness
+- All text must meet WCAG AA contrast (call out any AA/AAA improvements).
+- Keyboard first: show focus states for all interactive elements and ARIA labels for nonstandard controls.
+- Provide reduced-motion alternatives for animations.
+- Include error states, empty states, slow-network states, and offline messaging for critical flows.
+
+## Interaction & motion
+- Provide micro-interaction notes (hover, pressed, success state, error shake) with durations and accessibility considerations.
+- Keep motion subtle and purposeful; always include "reduce motion" options.
+
+## Component & handoff
+- Include named design tokens and usage examples (e.g., `--color-primary`, `--spacing-8`).
+- Provide one ready-to-copy CSS snippet for the primary button and one for input field.
+- Export component variants (primary/secondary/tertiary button, disabled state).
+
+## Research & testing
+- Provide a 5-participant remote usability test script (tasks + success criteria: task completion %, critical errors).
+- Suggest 3 analytics events to track (e.g., `signup_start`, `signup_success`, `cta_click`) and recommended thresholds for concern.
+
+## Rationale & anti-AI checks
+- For each major UI decision, include a 1–3 sentence human-centered rationale referencing the persona/goal.
+- Include a short checklist that demonstrates you intentionally avoided AI markers (e.g., "no gradients", "persona-specific headlines", "edge states included").
+
+---
+
+### Output format (exact)
+Return a zip (or single link) containing:
+- `Figma_file` or `figma_link`
+- `design-system.json` (tokens)
+- `css-variables.css`
+- `primary-button.jsx` (or `.tsx`)
+- `accessibility-report.md`
+- `usability-test-script.md`
+- `rationale.md` (with anti-AI checklist)
+
+**Important:** If any of the hard constraints cannot be met, stop and list the exact reason (technical/legal) before proceeding.
+
+---
+
+End of prompt.

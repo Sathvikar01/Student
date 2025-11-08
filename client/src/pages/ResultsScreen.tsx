@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { CheckCircle2, XCircle, Clock, BookOpen, LayoutDashboard, RotateCcw, MessageCircle, Send, Loader2, X } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, BookOpen, LayoutDashboard, RotateCcw, MessageCircle, Send, Loader2, X, Sparkles } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -174,7 +174,7 @@ export default function ResultsScreen() {
         const question = questions?.[idx];
         if (question) {
           contextMessage += `Q${idx + 1}: ${question.question}\n`;
-          contextMessage += `My answer: ${answer.selectedAnswer} ✓\n`;
+          contextMessage += `My answer: ${answer.selectedAnswer} (correct)\n`;
           contextMessage += `Confidence: ${answer.confidence}%\n\n`;
         }
       });
@@ -405,14 +405,46 @@ export default function ResultsScreen() {
 
           {/* Encouragement Message */}
           {results.score < 60 && (
-            <Card className="bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900">
+            <Card className="border-2 border-primary/30 bg-primary/5">
               <CardContent className="p-6">
                 <div className="flex items-start gap-3">
-                  <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-1" />
+                  <BookOpen className="h-6 w-6 text-primary flex-shrink-0 mt-1" />
                   <div className="space-y-2">
-                    <h3 className="font-semibold">Keep Going! Let's Try a Different Approach</h3>
+                    <h3 className="font-semibold font-heading">Learning takes practice</h3>
                     <p className="text-sm text-muted-foreground">
-                      Everyone learns differently. Try switching to a different learning mode or review the lesson again to reinforce the concepts.
+                      This topic is challenging, and that's okay! Try reviewing the lesson again, or ask the AI Explainer for help with specific concepts. You've got this!
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {results.score >= 60 && results.score < 85 && (
+            <Card className="border-2 border-success/30 bg-success/5">
+              <CardContent className="p-6">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="h-6 w-6 text-success flex-shrink-0 mt-1" />
+                  <div className="space-y-2">
+                    <h3 className="font-semibold font-heading">Nice work!</h3>
+                    <p className="text-sm text-muted-foreground">
+                      You're making solid progress. Review the questions you missed to strengthen your understanding even more.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {results.score >= 85 && (
+            <Card className="border-2 border-accent/30 bg-accent/5">
+              <CardContent className="p-6">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="h-6 w-6 text-accent flex-shrink-0 mt-1" />
+                  <div className="space-y-2">
+                    <h3 className="font-semibold font-heading">Excellent work!</h3>
+                    <p className="text-sm text-muted-foreground">
+                      You've really mastered this topic. Ready for the next challenge?
                     </p>
                   </div>
                 </div>
@@ -425,19 +457,19 @@ export default function ResultsScreen() {
             <Button 
               variant="outline" 
               size="lg" 
-              className="w-full border-2 border-purple-200 dark:border-purple-900 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/20"
+              className="w-full border-2"
               onClick={handleOpenExplainer}
               data-testid="button-ask-ai"
             >
               <MessageCircle className="mr-2 h-5 w-5" />
-              Ask AI Explainer About Quiz Questions
+              Get help from AI Explainer
             </Button>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Button 
                 variant="outline" 
                 size="lg" 
-                className="border-2 border-purple-200 dark:border-purple-900 text-purple-600 dark:text-purple-400"
+                className="border-2"
                 onClick={() => {
                   sessionStorage.removeItem('quizResults');
                   setLocation('/quiz-screen?retry=true');
@@ -445,13 +477,13 @@ export default function ResultsScreen() {
                 data-testid="button-retry"
               >
                 <RotateCcw className="mr-2 h-5 w-5" />
-                Retry Quiz
+                Try quiz again
               </Button>
 
               {collectionId && lessonId ? (
                 <Button 
                   size="lg" 
-                  className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                  className="bg-success hover:bg-success/90 text-success-foreground"
                   onClick={() => completeLessonMutation.mutate()}
                   disabled={completeLessonMutation.isPending}
                   data-testid="button-complete-lesson"
@@ -459,19 +491,18 @@ export default function ResultsScreen() {
                   {completeLessonMutation.isPending ? (
                     <>
                       <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                      Completing...
+                      Wrapping up...
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="mr-2 h-5 w-5" />
-                      {isLastLesson ? 'Finish' : 'Complete Lesson & Continue'}
+                      {isLastLesson ? 'Finish' : "I'm ready for the next lesson"}
                     </>
                   )}
                 </Button>
               ) : (
                 <Button 
                   size="lg" 
-                  className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
                   onClick={() => setLocation('/phase1-dashboard')}
                   data-testid="button-dashboard"
                 >
