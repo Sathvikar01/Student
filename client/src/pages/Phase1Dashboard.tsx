@@ -2,11 +2,13 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, TrendingUp, AlertCircle, Lightbulb, Loader2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ArrowRight, TrendingUp, AlertCircle, Lightbulb, Loader2, X } from "lucide-react";
 import { useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useSession } from "@/lib/session-context";
+import { useToast } from "@/hooks/use-toast";
 import type { StudentProfile, LearningSession, QuizAttempt } from "@shared/schema";
 
 interface HistoryItem {
@@ -17,6 +19,7 @@ interface HistoryItem {
 export default function Phase1Dashboard() {
   const [, setLocation] = useLocation();
   const { userId, topicTitle, clearSession } = useSession();
+  const { toast } = useToast();
 
   const { data: profile, isLoading: profileLoading } = useQuery<StudentProfile>({
     queryKey: ['/api/profiles', userId],
@@ -26,6 +29,30 @@ export default function Phase1Dashboard() {
   const { data: history, isLoading: historyLoading } = useQuery<HistoryItem[]>({
     queryKey: ['/api/profiles', userId, 'history'],
     enabled: !!userId
+  });
+
+  const deleteTopicMutation = useMutation({
+    mutationFn: async (topicToDelete: string) => {
+      const updatedTopics = completedTopics.filter(t => t !== topicToDelete);
+      await apiRequest('PATCH', `/api/profiles/${userId}`, {
+        topicsCompleted: updatedTopics
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/profiles', userId] });
+      toast({
+        title: "Topic removed",
+        description: "The topic has been removed from your completed list.",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to remove topic. Please try again.",
+        variant: "destructive"
+      });
+      console.error('Failed to delete topic:', error);
+    }
   });
 
   const isLoading = profileLoading || historyLoading;
@@ -146,13 +173,45 @@ export default function Phase1Dashboard() {
                   <p className="text-sm text-muted-foreground mb-2">Topics Completed</p>
                   <div className="flex flex-wrap gap-2">
                     {completedTopics.map((topic, index) => (
-                      <span 
+                      <div 
                         key={index}
-                        className="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full"
+                        className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 text-primary text-sm rounded-full group"
                         data-testid={`badge-topic-${index}`}
                       >
-                        {topic}
-                      </span>
+                        <span>{topic}</span>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <button
+                              className="ml-1 hover:bg-primary/20 rounded-full p-0.5 transition-colors opacity-0 group-hover:opacity-100"
+                              disabled={deleteTopicMutation.isPending}
+                              data-testid={`button-delete-topic-${index}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove Topic?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to remove <strong>"{topic}"</strong> from your completed topics list? 
+                                This will not delete your learning session data, only remove it from this summary.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel data-testid={`button-cancel-delete-topic-${index}`}>
+                                Cancel
+                              </AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => deleteTopicMutation.mutate(topic)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                data-testid={`button-confirm-delete-topic-${index}`}
+                              >
+                                Remove Topic
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     ))}
                   </div>
                 </div>
