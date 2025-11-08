@@ -1,7 +1,6 @@
 export async function extractTextFromPDF(buffer: Buffer): Promise<string> {
   try {
-    const mod = await import('pdf-parse');
-    const pdfParse = mod.default ?? mod;
+    const pdfParse = (await import('pdf-parse')).default as any;
     const data = await pdfParse(buffer);
     return data.text || '';
   } catch (error) {
