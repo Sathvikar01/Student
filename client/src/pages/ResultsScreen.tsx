@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckCircle2, XCircle, Clock, BookOpen, LayoutDashboard, RotateCcw, MessageCircle, Send, Loader2, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useSession } from "@/lib/session-context";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { QuizQuestion, ChatMessage } from "@shared/schema";
@@ -45,6 +45,12 @@ export default function ResultsScreen() {
   const [explainerChatHistory, setExplainerChatHistory] = useState<ChatMessage[]>([]);
   const [userMessage, setUserMessage] = useState("");
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Fetch collection data to determine if this is the last lesson
+  const { data: collectionData } = useQuery({
+    queryKey: ['/api/collections', collectionId],
+    enabled: !!collectionId,
+  });
 
   useEffect(() => {
     const stored = sessionStorage.getItem('quizResults');
@@ -122,6 +128,15 @@ export default function ResultsScreen() {
   if (!results) {
     return null;
   }
+
+  // Determine if this is the last lesson in the collection
+  const lessons = (collectionData as any)?.lessons || [];
+  const isLastLesson = lessons.length > 0 
+    ? (() => {
+        const currentLessonIndex = lessons.findIndex((lesson: any) => lesson.id === lessonId);
+        return currentLessonIndex === lessons.length - 1;
+      })()
+    : false;
 
   const questions = results.questions;
 
@@ -449,7 +464,7 @@ export default function ResultsScreen() {
                   ) : (
                     <>
                       <CheckCircle2 className="mr-2 h-5 w-5" />
-                      Complete Lesson & Continue
+                      {isLastLesson ? 'Finish' : 'Complete Lesson & Continue'}
                     </>
                   )}
                 </Button>
