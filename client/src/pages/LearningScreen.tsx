@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowRight, Clock, Send, Loader2, Code2, MessageCircle } from "lucide-react";
@@ -143,11 +142,8 @@ Make it engaging and easy to understand!`;
       <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="space-y-1">
+            <div>
               <h1 className="text-2xl font-bold font-heading">Learning: {topicTitle}</h1>
-              <p className="text-sm text-muted-foreground">
-                Interactive AI Learning
-              </p>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -160,18 +156,6 @@ Make it engaging and easy to understand!`;
       </header>
 
       <main className="container mx-auto px-6 py-8 space-y-8">
-        <Card>
-          <CardHeader>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <CardTitle className="font-heading">Learning Progress</CardTitle>
-                <span className="text-sm font-medium">Interactive Learning</span>
-              </div>
-              <Progress value={50} />
-            </div>
-          </CardHeader>
-        </Card>
-
         <Card className="h-[600px] flex flex-col">
           <CardHeader>
             <div className="flex items-center gap-2">
