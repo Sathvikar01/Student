@@ -49,6 +49,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/users/:userId/sessions", async (req, res) => {
+    try {
+      const sessions = await storage.getUserSessions(req.params.userId);
+      console.log(`[Get User Sessions] User: ${req.params.userId}, Found: ${sessions.length} sessions`);
+      res.json(sessions);
+    } catch (error) {
+      console.error("Error fetching user sessions:", error);
+      res.status(500).json({ error: "Failed to fetch sessions" });
+    }
+  });
+
   app.post("/api/sessions/:id/interactions", async (req, res) => {
     try {
       const { event, metadata } = req.body;

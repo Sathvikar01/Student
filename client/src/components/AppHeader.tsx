@@ -1,12 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Search, Moon, Sun } from "lucide-react";
+import { Search, Moon, Sun, History } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 
 export default function AppHeader() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [searchQuery, setSearchQuery] = useState("");
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
     const isDark = document.documentElement.classList.contains("dark");
@@ -45,6 +47,14 @@ export default function AppHeader() {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setLocation('/history')}
+            data-testid="button-history"
+          >
+            <History className="h-5 w-5" />
+          </Button>
           <Button
             variant="ghost"
             size="icon"

@@ -1,7 +1,7 @@
 // DON'T DELETE THIS COMMENT
 // Following blueprint:javascript_database integration
 
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { db } from "./db";
 import {
   users,
@@ -131,7 +131,8 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(learningSessions)
-      .where(eq(learningSessions.userId, userId));
+      .where(eq(learningSessions.userId, userId))
+      .orderBy(desc(learningSessions.startedAt));
   }
 
   async createQuiz(insertQuiz: InsertQuiz): Promise<Quiz> {

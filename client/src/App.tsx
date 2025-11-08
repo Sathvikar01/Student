@@ -14,6 +14,7 @@ import Dashboard from "@/pages/Dashboard";
 import Browse from "@/pages/Browse";
 import Learn from "@/pages/Learn";
 import Quiz from "@/pages/Quiz";
+import History from "@/pages/History";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,6 +30,7 @@ function Router() {
       <Route path="/browse" component={Browse} />
       <Route path="/learn" component={Learn} />
       <Route path="/quiz" component={Quiz} />
+      <Route path="/history" component={History} />
       <Route component={NotFound} />
     </Switch>
   );
