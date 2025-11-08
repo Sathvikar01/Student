@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, Sparkles, Loader2, LayoutDashboard } from "lucide-react";
+import { ArrowRight, Sparkles, Loader2, LayoutDashboard, History } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -140,7 +140,7 @@ export default function TopicInput() {
           </div>
         </div>
 
-        <div className="flex justify-center pt-4">
+        <div className="flex justify-center gap-3 pt-4">
           <Button
             variant="outline"
             onClick={() => setLocation('/phase1-dashboard')}
@@ -148,6 +148,14 @@ export default function TopicInput() {
           >
             <LayoutDashboard className="mr-2 h-4 w-4" />
             View Dashboard
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setLocation('/history')}
+            data-testid="button-view-history"
+          >
+            <History className="mr-2 h-4 w-4" />
+            View History
           </Button>
         </div>
       </div>
