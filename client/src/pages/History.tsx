@@ -256,8 +256,8 @@ export default function History() {
                             View Visualization
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-6xl max-h-[90vh]" aria-describedby="visualization-description">
-                          <DialogHeader>
+                        <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col" aria-describedby="visualization-description">
+                          <DialogHeader className="flex-shrink-0">
                             <DialogTitle className="flex items-center gap-2">
                               <Code2 className="h-5 w-5 text-primary" />
                               Visualization: {session.topicTitle}
@@ -266,7 +266,7 @@ export default function History() {
                               Interactive visualization generated for this learning topic
                             </p>
                           </DialogHeader>
-                          <div className="space-y-4">
+                          <div className="space-y-4 overflow-y-auto flex-1 pr-2">
                             <div className="bg-muted p-4 rounded-lg">
                               <h4 className="font-semibold mb-2">Instructions:</h4>
                               <p className="text-sm text-muted-foreground">
