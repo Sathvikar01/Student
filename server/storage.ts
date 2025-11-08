@@ -1,7 +1,7 @@
 // DON'T DELETE THIS COMMENT
 // Following blueprint:javascript_database integration
 
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 import { db } from "./db";
 import {
   users,
@@ -11,6 +11,9 @@ import {
   quizAttempts,
   flashcards,
   studentProfiles,
+  collections,
+  lessons,
+  userLessonProgress,
   type User,
   type InsertUser,
   type Topic,
@@ -25,6 +28,12 @@ import {
   type InsertFlashcard,
   type StudentProfile,
   type InsertStudentProfile,
+  type Collection,
+  type InsertCollection,
+  type Lesson,
+  type InsertLesson,
+  type UserLessonProgress,
+  type InsertUserLessonProgress,
   type InteractionLog
 } from "@shared/schema";
 
@@ -58,6 +67,20 @@ export interface IStorage {
   getStudentProfile(userId: string): Promise<StudentProfile | undefined>;
   createStudentProfile(profile: InsertStudentProfile): Promise<StudentProfile>;
   updateStudentProfile(userId: string, updates: Partial<StudentProfile>): Promise<StudentProfile>;
+  
+  createCollection(collection: InsertCollection): Promise<Collection>;
+  getCollection(id: string): Promise<Collection | undefined>;
+  getUserCollections(userId: string): Promise<Collection[]>;
+  
+  createLesson(lesson: InsertLesson): Promise<Lesson>;
+  createLessons(lessons: InsertLesson[]): Promise<Lesson[]>;
+  getLesson(id: string): Promise<Lesson | undefined>;
+  getCollectionLessons(collectionId: string): Promise<Lesson[]>;
+  
+  getLessonProgress(userId: string, lessonId: string): Promise<UserLessonProgress | undefined>;
+  upsertLessonProgress(progress: InsertUserLessonProgress): Promise<UserLessonProgress>;
+  updateLessonProgress(id: string, updates: Partial<UserLessonProgress>): Promise<UserLessonProgress>;
+  getCollectionProgress(userId: string, collectionId: string): Promise<UserLessonProgress[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -219,6 +242,90 @@ export class DatabaseStorage implements IStorage {
       throw new Error(`Profile for user ${userId} not found`);
     }
     return updated;
+  }
+
+  async createCollection(insertCollection: InsertCollection): Promise<Collection> {
+    const [collection] = await db.insert(collections).values(insertCollection).returning();
+    return collection;
+  }
+
+  async getCollection(id: string): Promise<Collection | undefined> {
+    const [collection] = await db.select().from(collections).where(eq(collections.id, id));
+    return collection || undefined;
+  }
+
+  async getUserCollections(userId: string): Promise<Collection[]> {
+    return await db
+      .select()
+      .from(collections)
+      .where(eq(collections.userId, userId))
+      .orderBy(desc(collections.createdAt));
+  }
+
+  async createLesson(insertLesson: InsertLesson): Promise<Lesson> {
+    const [lesson] = await db.insert(lessons).values(insertLesson).returning();
+    return lesson;
+  }
+
+  async createLessons(insertLessons: InsertLesson[]): Promise<Lesson[]> {
+    return await db.insert(lessons).values(insertLessons).returning();
+  }
+
+  async getLesson(id: string): Promise<Lesson | undefined> {
+    const [lesson] = await db.select().from(lessons).where(eq(lessons.id, id));
+    return lesson || undefined;
+  }
+
+  async getCollectionLessons(collectionId: string): Promise<Lesson[]> {
+    return await db
+      .select()
+      .from(lessons)
+      .where(eq(lessons.collectionId, collectionId))
+      .orderBy(lessons.lessonNumber);
+  }
+
+  async getLessonProgress(userId: string, lessonId: string): Promise<UserLessonProgress | undefined> {
+    const [progress] = await db
+      .select()
+      .from(userLessonProgress)
+      .where(and(eq(userLessonProgress.userId, userId), eq(userLessonProgress.lessonId, lessonId)));
+    return progress || undefined;
+  }
+
+  async upsertLessonProgress(insertProgress: InsertUserLessonProgress): Promise<UserLessonProgress> {
+    const existing = await this.getLessonProgress(insertProgress.userId, insertProgress.lessonId);
+    
+    if (existing) {
+      const [updated] = await db
+        .update(userLessonProgress)
+        .set({ ...insertProgress, updatedAt: new Date() })
+        .where(eq(userLessonProgress.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const [created] = await db.insert(userLessonProgress).values(insertProgress).returning();
+      return created;
+    }
+  }
+
+  async updateLessonProgress(id: string, updates: Partial<UserLessonProgress>): Promise<UserLessonProgress> {
+    const [updated] = await db
+      .update(userLessonProgress)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(userLessonProgress.id, id))
+      .returning();
+    
+    if (!updated) {
+      throw new Error(`Lesson progress ${id} not found`);
+    }
+    return updated;
+  }
+
+  async getCollectionProgress(userId: string, collectionId: string): Promise<UserLessonProgress[]> {
+    return await db
+      .select()
+      .from(userLessonProgress)
+      .where(and(eq(userLessonProgress.userId, userId), eq(userLessonProgress.collectionId, collectionId)));
   }
 }
 

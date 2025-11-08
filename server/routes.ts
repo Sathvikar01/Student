@@ -1,8 +1,16 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
 import { storage } from "./storage";
 import { generateQuiz, generateFlashcards, calculateMasteryLevel, generateVisualization, chatWithAI } from "./gemini";
+import { analyzePDFAndCreateLessonPlan } from "./lesson-planner";
+import { extractTextFromPDF, validatePDFSize, validatePDFType } from "./pdf-processor";
 import type { QuizAnswer, InteractionLog, ChatMessage, GeneratedVisualization } from "@shared/schema";
+
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions/start", async (req, res) => {
@@ -579,6 +587,191 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating recommendation:", error);
       res.status(500).json({ error: "Failed to generate recommendation" });
+    }
+  });
+
+  app.post("/api/collections", upload.single("lessonPdf"), async (req, res) => {
+    try {
+      const { userId, topicTitle, mode } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ error: "Missing userId" });
+      }
+
+      let content = "";
+      let fileName = "";
+
+      if (mode === "pdf" && req.file) {
+        if (!validatePDFType(req.file.mimetype)) {
+          return res.status(400).json({ error: "Invalid file type. Only PDF files are allowed." });
+        }
+        if (!validatePDFSize(req.file.buffer)) {
+          return res.status(400).json({ error: "File too large. Maximum size is 10MB." });
+        }
+
+        fileName = req.file.originalname;
+        content = await extractTextFromPDF(req.file.buffer);
+        
+        if (!content || content.trim().length < 100) {
+          return res.status(400).json({ error: "Could not extract sufficient text from PDF" });
+        }
+      } else if (mode === "topic" && topicTitle) {
+        fileName = `${topicTitle}.txt`;
+        content = topicTitle;
+      } else {
+        return res.status(400).json({ error: "Must provide either PDF file or topic title" });
+      }
+
+      const lessonPlan = await analyzePDFAndCreateLessonPlan(content);
+
+      const collection = await storage.createCollection({
+        userId,
+        title: lessonPlan.title,
+        description: lessonPlan.description,
+        fileName,
+        fileContent: content,
+        totalLessons: lessonPlan.lessons.length,
+        estimatedDuration: lessonPlan.estimatedTotalDuration,
+        difficulty: lessonPlan.difficulty
+      });
+
+      const lessonsToInsert = lessonPlan.lessons.map((lesson, index) => ({
+        collectionId: collection.id,
+        lessonNumber: index + 1,
+        title: lesson.title,
+        content: lesson.content,
+        objectives: lesson.objectives,
+        estimatedDuration: lesson.estimatedDuration,
+        difficulty: lesson.difficulty,
+        prerequisites: lesson.prerequisites
+      }));
+
+      const createdLessons = await storage.createLessons(lessonsToInsert);
+
+      console.log(`[Collection Created] ID: ${collection.id}, Title: ${collection.title}, Lessons: ${createdLessons.length}`);
+
+      res.json({
+        collection,
+        lessons: createdLessons
+      });
+    } catch (error) {
+      console.error("Error creating collection:", error);
+      res.status(500).json({ error: "Failed to create collection" });
+    }
+  });
+
+  app.get("/api/collections/:id", async (req, res) => {
+    try {
+      const collection = await storage.getCollection(req.params.id);
+      if (!collection) {
+        return res.status(404).json({ error: "Collection not found" });
+      }
+
+      const lessons = await storage.getCollectionLessons(collection.id);
+      
+      const userId = req.query.userId as string;
+      let progress: any[] = [];
+      if (userId) {
+        progress = await storage.getCollectionProgress(userId, collection.id);
+      }
+
+      res.json({
+        collection,
+        lessons,
+        progress
+      });
+    } catch (error) {
+      console.error("Error fetching collection:", error);
+      res.status(500).json({ error: "Failed to fetch collection" });
+    }
+  });
+
+  app.get("/api/users/:userId/collections", async (req, res) => {
+    try {
+      const collections = await storage.getUserCollections(req.params.userId);
+      console.log(`[Get User Collections] User: ${req.params.userId}, Found: ${collections.length} collections`);
+      res.json(collections);
+    } catch (error) {
+      console.error("Error fetching user collections:", error);
+      res.status(500).json({ error: "Failed to fetch collections" });
+    }
+  });
+
+  app.post("/api/lessons/:lessonId/start", async (req, res) => {
+    try {
+      const { userId, collectionId } = req.body;
+      const lessonId = req.params.lessonId;
+
+      if (!userId || !collectionId) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const lesson = await storage.getLesson(lessonId);
+      if (!lesson) {
+        return res.status(404).json({ error: "Lesson not found" });
+      }
+
+      const session = await storage.createSession({
+        userId,
+        topicTitle: lesson.title,
+        learningMode: "explainer",
+        collectionId,
+        lessonId,
+        timeSpent: 0
+      });
+
+      const progress = await storage.upsertLessonProgress({
+        userId,
+        collectionId,
+        lessonId,
+        currentSessionId: session.id
+      });
+
+      console.log(`[Lesson Started] ID: ${lessonId}, Session: ${session.id}, Title: ${lesson.title}`);
+
+      res.json({
+        session,
+        lesson,
+        progress
+      });
+    } catch (error) {
+      console.error("Error starting lesson:", error);
+      res.status(500).json({ error: "Failed to start lesson" });
+    }
+  });
+
+  app.put("/api/lessons/:lessonId/complete", async (req, res) => {
+    try {
+      const { userId, sessionId, timeSpent, comprehensionScore } = req.body;
+      const lessonId = req.params.lessonId;
+
+      if (!userId || !sessionId) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      await storage.updateSession(sessionId, {
+        completedAt: new Date(),
+        timeSpent: timeSpent || 0,
+        status: "completed"
+      });
+
+      const progress = await storage.getLessonProgress(userId, lessonId);
+      if (progress) {
+        await storage.updateLessonProgress(progress.id, {
+          status: "completed",
+          completedAt: new Date(),
+          timeSpent: (progress.timeSpent || 0) + (timeSpent || 0),
+          attemptsCount: progress.attemptsCount + 1,
+          comprehensionScore: comprehensionScore || progress.comprehensionScore
+        });
+      }
+
+      console.log(`[Lesson Completed] ID: ${lessonId}, Session: ${sessionId}, Time: ${timeSpent}s`);
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error completing lesson:", error);
+      res.status(500).json({ error: "Failed to complete lesson" });
     }
   });
 
