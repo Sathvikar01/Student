@@ -39,7 +39,7 @@ interface QuizResults {
 
 export default function ResultsScreen() {
   const [, setLocation] = useLocation();
-  const { topicTitle, sessionId } = useSession();
+  const { topicTitle, sessionId, userId, collectionId, lessonId } = useSession();
   const [results, setResults] = useState<QuizResults | null>(null);
   const [isExplainerOpen, setIsExplainerOpen] = useState(false);
   const [explainerChatHistory, setExplainerChatHistory] = useState<ChatMessage[]>([]);
@@ -58,6 +58,28 @@ export default function ResultsScreen() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [explainerChatHistory]);
+
+  const completeLessonMutation = useMutation({
+    mutationFn: async () => {
+      if (!sessionId || !lessonId) throw new Error('No session or lesson ID');
+      const response = await apiRequest('PUT', `/api/lessons/${lessonId}/complete`, { 
+        userId,
+        sessionId,
+        timeSpent: results?.sessionTime || 0,
+        comprehensionScore: results?.score || 0
+      });
+      return await response.json();
+    },
+    onSuccess: () => {
+      if (collectionId) {
+        sessionStorage.removeItem('quizResults');
+        setLocation(`/collections/${collectionId}`);
+      }
+    },
+    onError: (error) => {
+      console.error('Failed to complete lesson:', error);
+    }
+  });
 
   const explainerChatMutation = useMutation({
     mutationFn: async (message: string) => {
@@ -407,15 +429,37 @@ export default function ResultsScreen() {
                 Retry Quiz
               </Button>
 
-              <Button 
-                size="lg" 
-                className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
-                onClick={() => setLocation('/phase1-dashboard')}
-                data-testid="button-dashboard"
-              >
-                <LayoutDashboard className="mr-2 h-5 w-5" />
-                Back to Dashboard
-              </Button>
+              {collectionId && lessonId ? (
+                <Button 
+                  size="lg" 
+                  className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                  onClick={() => completeLessonMutation.mutate()}
+                  disabled={completeLessonMutation.isPending}
+                  data-testid="button-complete-lesson"
+                >
+                  {completeLessonMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Completing...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="mr-2 h-5 w-5" />
+                      Complete Lesson & Continue
+                    </>
+                  )}
+                </Button>
+              ) : (
+                <Button 
+                  size="lg" 
+                  className="bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800"
+                  onClick={() => setLocation('/phase1-dashboard')}
+                  data-testid="button-dashboard"
+                >
+                  <LayoutDashboard className="mr-2 h-5 w-5" />
+                  Back to Dashboard
+                </Button>
+              )}
             </div>
           </div>
         </div>
