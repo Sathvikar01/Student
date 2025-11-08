@@ -33,6 +33,21 @@ Preferred communication style: Simple, everyday language.
 
 **UI Component System:** shadcn/ui components built on Radix UI primitives with Tailwind CSS for styling. The design follows a "New York" style variant with custom theming that supports both light and dark modes.
 
+**Theme System:** 
+- Dark/Light mode toggle available on all pages via ThemeToggle component
+- Theme preference persists in localStorage and survives page refreshes
+- System preference detection on first visit (prefers-color-scheme)
+- Centralized theme management via ThemeProvider React context
+- Smooth transitions between themes with CSS variables
+
+**Mobile Optimization:**
+- Fully responsive layouts using Tailwind's mobile-first breakpoints (sm:640px, md:768px, lg:1024px)
+- Touch-friendly interface with appropriately sized buttons and inputs
+- Optimized typography scaling: smaller on mobile (text-lg), larger on desktop (sm:text-2xl)
+- Adaptive spacing: tighter on mobile (px-4, space-y-6), more spacious on desktop (sm:px-6, sm:space-y-8)
+- Flexible layouts: vertical stacking on mobile (flex-col), horizontal on desktop (sm:flex-row)
+- Full-width buttons on mobile for better touch targets, auto-width on desktop
+
 **Routing:** Wouter for lightweight client-side routing. Key routes include:
 - Topic input (root page) → Learning screen (Explainer chat) → Optional visualization → Quiz → Results (with Quiz Review Mode) → User choice: Flashcards OR Dashboard
 - Alternative navigation: Dashboard → Browse topics → Learn → Quiz
