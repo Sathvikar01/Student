@@ -35,7 +35,7 @@ export default function LearningScreen() {
     return () => clearInterval(timer);
   }, [sessionId, topicTitle, setLocation]);
 
-  const { data: sessionData } = useQuery({
+  const { data: sessionData, isLoading: isLoadingSession } = useQuery({
     queryKey: ['/api/sessions', sessionId],
     queryFn: async () => {
       const response = await fetch(`/api/sessions/${sessionId}`, { credentials: "include" });
@@ -102,7 +102,8 @@ export default function LearningScreen() {
   }, [chatHistory]);
 
   useEffect(() => {
-    if (chatHistory.length === 0 && topicTitle && !chatMutation.isPending) {
+    // Only send initial message if session data has loaded and chat is truly empty
+    if (!isLoadingSession && sessionData && chatHistory.length === 0 && topicTitle && !chatMutation.isPending) {
       const initialMessage = `Please teach me about "${topicTitle}". Structure your explanation as follows:
 
 1. **Analogy**: Start with a simple analogy to help me understand
@@ -117,7 +118,7 @@ Make it engaging and easy to understand!`;
         chatMutation.mutate(initialMessage);
       }, 500);
     }
-  }, [chatHistory.length, topicTitle]);
+  }, [isLoadingSession, sessionData, chatHistory.length, topicTitle]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
