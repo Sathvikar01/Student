@@ -1,37 +1,69 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useSession } from "@/lib/session-context";
+import { useToast } from "@/hooks/use-toast";
+import type { Flashcard, FlashcardItem } from "@shared/schema";
 
 export default function FlashcardsScreen() {
   const [, setLocation] = useLocation();
-  const [isGenerating, setIsGenerating] = useState(true);
+  const { sessionId, topicTitle } = useSession();
+  const { toast } = useToast();
   const [currentCard, setCurrentCard] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
 
-  useState(() => {
-    setTimeout(() => setIsGenerating(false), 2000);
+  if (!sessionId) {
+    useEffect(() => {
+      setLocation('/topic-input');
+    }, [setLocation]);
+    return null;
+  }
+
+  const { data: flashcardsData, isLoading: isGenerating, error } = useQuery<Flashcard>({
+    queryKey: ['/api/sessions', sessionId, 'generate-flashcards'],
+    queryFn: async () => {
+      return await apiRequest<Flashcard>(`/api/sessions/${sessionId}/generate-flashcards`, {
+        method: 'POST'
+      });
+    },
+    retry: 1
   });
 
-  const flashcards = [
-    {
-      question: "What is the time complexity of Bubble Sort in the worst case?",
-      answer: "O(n²) - When the array is sorted in reverse order, requiring maximum comparisons and swaps"
-    },
-    {
-      question: "Is Bubble Sort a stable sorting algorithm?",
-      answer: "Yes - Bubble Sort maintains the relative order of equal elements"
-    },
-    {
-      question: "What is the space complexity of Bubble Sort?",
-      answer: "O(1) - It's an in-place sorting algorithm that requires only constant extra space"
-    },
-    {
-      question: "When does Bubble Sort perform best?",
-      answer: "O(n) - When the array is already sorted or nearly sorted"
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate flashcards. Please try again.",
+        variant: "destructive"
+      });
+      setTimeout(() => setLocation('/results'), 2000);
     }
-  ];
+  }, [error, toast, setLocation]);
+
+  if (isGenerating || !flashcardsData) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <Card className="w-full max-w-md">
+          <CardContent className="p-12 text-center space-y-6">
+            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" data-testid="loader-generating" />
+            <div className="space-y-2">
+              <h3 className="text-xl font-semibold font-heading">Creating Flashcards</h3>
+              <p className="text-muted-foreground">
+                AI is generating key concepts for you to review...
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const flashcards = flashcardsData.cards as FlashcardItem[];
+  const card = flashcards[currentCard];
 
   const handleNext = () => {
     if (currentCard < flashcards.length - 1) {
@@ -48,29 +80,8 @@ export default function FlashcardsScreen() {
   };
 
   const handleFinish = () => {
-    console.log('Flashcards completed');
     setLocation('/phase1-dashboard');
   };
-
-  if (isGenerating) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <Card className="w-full max-w-md">
-          <CardContent className="p-12 text-center space-y-6">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold font-heading">Creating Flashcards</h3>
-              <p className="text-muted-foreground">
-                AI is generating key concepts for you to review...
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const card = flashcards[currentCard];
 
   return (
     <div className="min-h-screen bg-background">
@@ -79,7 +90,7 @@ export default function FlashcardsScreen() {
           <div className="space-y-1">
             <h1 className="text-2xl font-bold font-heading">Review Flashcards</h1>
             <p className="text-sm text-muted-foreground">
-              Card {currentCard + 1} of {flashcards.length}
+              Card {currentCard + 1} of {flashcards.length} - {topicTitle}
             </p>
           </div>
         </div>
@@ -101,18 +112,18 @@ export default function FlashcardsScreen() {
                 <CardContent className="flex items-center justify-center h-full p-8 text-center">
                   <div className="space-y-4">
                     <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Question</p>
-                    <p className="text-2xl font-heading leading-relaxed">{card.question}</p>
+                    <p className="text-2xl font-heading leading-relaxed" data-testid="text-question">{card.question}</p>
                     <p className="text-sm text-muted-foreground">Click to reveal answer</p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="absolute w-full h-full backface-hidden [transform:rotateY(180deg)] bg-primary text-primary-foreground border-primary">
+              <Card className="absolute w-full h-full backface-hidden [transform:rotateY(180deg)] hover-elevate">
                 <CardContent className="flex items-center justify-center h-full p-8 text-center">
                   <div className="space-y-4">
-                    <p className="text-sm font-medium uppercase tracking-wide opacity-90">Answer</p>
-                    <p className="text-xl font-heading leading-relaxed">{card.answer}</p>
-                    <p className="text-sm opacity-75">Click to flip back</p>
+                    <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Answer</p>
+                    <p className="text-xl leading-relaxed" data-testid="text-answer">{card.answer}</p>
+                    <p className="text-sm text-muted-foreground">Click to see question</p>
                   </div>
                 </CardContent>
               </Card>
@@ -124,19 +135,26 @@ export default function FlashcardsScreen() {
               variant="outline"
               onClick={handlePrev}
               disabled={currentCard === 0}
-              data-testid="button-prev"
+              data-testid="button-previous"
             >
               <ChevronLeft className="mr-2 h-5 w-5" />
               Previous
             </Button>
 
-            <div className="text-sm text-muted-foreground">
-              {currentCard + 1} / {flashcards.length}
+            <div className="flex gap-2">
+              {flashcards.map((_, index) => (
+                <div
+                  key={index}
+                  className={`h-2 w-2 rounded-full transition-colors ${
+                    index === currentCard ? 'bg-primary' : 'bg-muted'
+                  }`}
+                  data-testid={`indicator-${index}`}
+                />
+              ))}
             </div>
 
             {currentCard < flashcards.length - 1 ? (
               <Button
-                variant="outline"
                 onClick={handleNext}
                 data-testid="button-next"
               >
@@ -148,7 +166,7 @@ export default function FlashcardsScreen() {
                 onClick={handleFinish}
                 data-testid="button-finish"
               >
-                Finish Review
+                Finish
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
             )}

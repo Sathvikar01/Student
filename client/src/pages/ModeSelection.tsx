@@ -1,26 +1,65 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlayCircle, FileText, ArrowRight } from "lucide-react";
+import { PlayCircle, FileText, ArrowRight, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useSession } from "@/lib/session-context";
+import { useToast } from "@/hooks/use-toast";
+import type { LearningSession } from "@shared/schema";
 
 export default function ModeSelection() {
   const [, setLocation] = useLocation();
   const [selectedMode, setSelectedMode] = useState<"visual" | "explainer" | null>(null);
+  const { userId, setSessionData } = useSession();
+  const { toast } = useToast();
+
+  const startSessionMutation = useMutation({
+    mutationFn: async (mode: "visual" | "explainer") => {
+      const topicTitle = sessionStorage.getItem('selectedTopic') || 'Bubble Sort';
+      const response = await apiRequest<LearningSession>('/api/sessions/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId,
+          topicTitle,
+          learningMode: mode
+        })
+      });
+      return { session: response, topicTitle, mode };
+    },
+    onSuccess: ({ session, topicTitle, mode }) => {
+      setSessionData({
+        sessionId: session.id,
+        topicTitle,
+        learningMode: mode
+      });
+      setLocation('/learning');
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to start learning session. Please try again.",
+        variant: "destructive"
+      });
+      console.error('Failed to start session:', error);
+    }
+  });
 
   const handleContinue = () => {
     if (selectedMode) {
-      console.log('Mode selected:', selectedMode);
-      setLocation('/learning');
+      startSessionMutation.mutate(selectedMode);
     }
   };
+
+  const topicTitle = sessionStorage.getItem('selectedTopic') || 'Bubble Sort';
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="w-full max-w-4xl space-y-8">
         <div className="text-center space-y-2">
           <h1 className="text-4xl font-bold font-heading">Choose Your Learning Style</h1>
-          <p className="text-xl text-muted-foreground">How would you like to learn Bubble Sort?</p>
+          <p className="text-xl text-muted-foreground">How would you like to learn {topicTitle}?</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -87,10 +126,19 @@ export default function ModeSelection() {
             className="flex-1"
             size="lg"
             onClick={handleContinue}
-            disabled={!selectedMode}
+            disabled={!selectedMode || startSessionMutation.isPending}
             data-testid="button-continue"
           >
-            Start Learning <ArrowRight className="ml-2 h-5 w-5" />
+            {startSessionMutation.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Starting Session...
+              </>
+            ) : (
+              <>
+                Start Learning <ArrowRight className="ml-2 h-5 w-5" />
+              </>
+            )}
           </Button>
         </div>
       </div>

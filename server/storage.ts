@@ -1,20 +1,31 @@
-import { randomUUID } from "crypto";
-import type {
-  User,
-  InsertUser,
-  Topic,
-  InsertTopic,
-  LearningSession,
-  InsertLearningSession,
-  Quiz,
-  InsertQuiz,
-  QuizAttempt,
-  InsertQuizAttempt,
-  Flashcard,
-  InsertFlashcard,
-  StudentProfile,
-  InsertStudentProfile,
-  InteractionLog
+// DON'T DELETE THIS COMMENT
+// Following blueprint:javascript_database integration
+
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import {
+  users,
+  topics,
+  learningSessions,
+  quizzes,
+  quizAttempts,
+  flashcards,
+  studentProfiles,
+  type User,
+  type InsertUser,
+  type Topic,
+  type InsertTopic,
+  type LearningSession,
+  type InsertLearningSession,
+  type Quiz,
+  type InsertQuiz,
+  type QuizAttempt,
+  type InsertQuizAttempt,
+  type Flashcard,
+  type InsertFlashcard,
+  type StudentProfile,
+  type InsertStudentProfile,
+  type InteractionLog
 } from "@shared/schema";
 
 export interface IStorage {
@@ -48,183 +59,155 @@ export interface IStorage {
   updateStudentProfile(userId: string, updates: Partial<StudentProfile>): Promise<StudentProfile>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private topics: Map<string, Topic>;
-  private sessions: Map<string, LearningSession>;
-  private quizzes: Map<string, Quiz>;
-  private quizAttempts: Map<string, QuizAttempt>;
-  private flashcards: Map<string, Flashcard>;
-  private studentProfiles: Map<string, StudentProfile>;
-
-  constructor() {
-    this.users = new Map();
-    this.topics = new Map();
-    this.sessions = new Map();
-    this.quizzes = new Map();
-    this.quizAttempts = new Map();
-    this.flashcards = new Map();
-    this.studentProfiles = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async getTopic(id: string): Promise<Topic | undefined> {
-    return this.topics.get(id);
+    const [topic] = await db.select().from(topics).where(eq(topics.id, id));
+    return topic || undefined;
   }
 
   async getAllTopics(): Promise<Topic[]> {
-    return Array.from(this.topics.values());
+    return await db.select().from(topics);
   }
 
   async createTopic(insertTopic: InsertTopic): Promise<Topic> {
-    const id = randomUUID();
-    const topic: Topic = { ...insertTopic, id };
-    this.topics.set(id, topic);
+    const [topic] = await db.insert(topics).values(insertTopic).returning();
     return topic;
   }
 
   async createSession(insertSession: InsertLearningSession): Promise<LearningSession> {
-    const id = randomUUID();
-    const session: LearningSession = {
-      ...insertSession,
-      id,
-      topicId: insertSession.topicId ?? null,
-      startedAt: new Date(),
-      completedAt: null,
-      timeSpent: 0,
-      interactionLogs: [],
-      status: "in_progress"
-    };
-    this.sessions.set(id, session);
+    const [session] = await db.insert(learningSessions).values(insertSession).returning();
     return session;
   }
 
   async getSession(id: string): Promise<LearningSession | undefined> {
-    return this.sessions.get(id);
+    const [session] = await db.select().from(learningSessions).where(eq(learningSessions.id, id));
+    return session || undefined;
   }
 
   async updateSession(id: string, updates: Partial<LearningSession>): Promise<LearningSession> {
-    const session = this.sessions.get(id);
-    if (!session) {
+    const [updated] = await db
+      .update(learningSessions)
+      .set(updates)
+      .where(eq(learningSessions.id, id))
+      .returning();
+    
+    if (!updated) {
       throw new Error(`Session ${id} not found`);
     }
-    const updated = { ...session, ...updates };
-    this.sessions.set(id, updated);
     return updated;
   }
 
   async logInteraction(sessionId: string, log: InteractionLog): Promise<void> {
-    const session = this.sessions.get(sessionId);
+    const session = await this.getSession(sessionId);
     if (!session) {
       throw new Error(`Session ${sessionId} not found`);
     }
+    
     const logs = Array.isArray(session.interactionLogs) ? session.interactionLogs : [];
     logs.push(log);
-    await this.updateSession(sessionId, { interactionLogs: logs });
+    
+    await db
+      .update(learningSessions)
+      .set({ interactionLogs: logs })
+      .where(eq(learningSessions.id, sessionId));
   }
 
   async getUserSessions(userId: string): Promise<LearningSession[]> {
-    return Array.from(this.sessions.values()).filter(s => s.userId === userId);
+    return await db
+      .select()
+      .from(learningSessions)
+      .where(eq(learningSessions.userId, userId));
   }
 
   async createQuiz(insertQuiz: InsertQuiz): Promise<Quiz> {
-    const id = randomUUID();
-    const quiz: Quiz = {
-      ...insertQuiz,
-      id,
-      generatedAt: new Date()
-    };
-    this.quizzes.set(id, quiz);
+    const [quiz] = await db.insert(quizzes).values(insertQuiz).returning();
     return quiz;
   }
 
   async getQuiz(id: string): Promise<Quiz | undefined> {
-    return this.quizzes.get(id);
+    const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, id));
+    return quiz || undefined;
   }
 
   async getQuizBySession(sessionId: string): Promise<Quiz | undefined> {
-    return Array.from(this.quizzes.values()).find(q => q.sessionId === sessionId);
+    const [quiz] = await db
+      .select()
+      .from(quizzes)
+      .where(eq(quizzes.sessionId, sessionId));
+    return quiz || undefined;
   }
 
   async createQuizAttempt(insertAttempt: InsertQuizAttempt): Promise<QuizAttempt> {
-    const id = randomUUID();
-    const attempt: QuizAttempt = {
-      ...insertAttempt,
-      id,
-      completedAt: new Date()
-    };
-    this.quizAttempts.set(id, attempt);
+    const [attempt] = await db.insert(quizAttempts).values(insertAttempt).returning();
     return attempt;
   }
 
   async getQuizAttempt(id: string): Promise<QuizAttempt | undefined> {
-    return this.quizAttempts.get(id);
+    const [attempt] = await db.select().from(quizAttempts).where(eq(quizAttempts.id, id));
+    return attempt || undefined;
   }
 
   async getQuizAttemptBySession(sessionId: string): Promise<QuizAttempt | undefined> {
-    return Array.from(this.quizAttempts.values()).find(a => a.sessionId === sessionId);
+    const [attempt] = await db
+      .select()
+      .from(quizAttempts)
+      .where(eq(quizAttempts.sessionId, sessionId));
+    return attempt || undefined;
   }
 
   async createFlashcards(insertFlashcards: InsertFlashcard): Promise<Flashcard> {
-    const id = randomUUID();
-    const flashcards: Flashcard = {
-      ...insertFlashcards,
-      id,
-      generatedAt: new Date()
-    };
-    this.flashcards.set(id, flashcards);
-    return flashcards;
+    const [flashcard] = await db.insert(flashcards).values(insertFlashcards).returning();
+    return flashcard;
   }
 
   async getFlashcardsBySession(sessionId: string): Promise<Flashcard | undefined> {
-    return Array.from(this.flashcards.values()).find(f => f.sessionId === sessionId);
+    const [flashcard] = await db
+      .select()
+      .from(flashcards)
+      .where(eq(flashcards.sessionId, sessionId));
+    return flashcard || undefined;
   }
 
   async getStudentProfile(userId: string): Promise<StudentProfile | undefined> {
-    return Array.from(this.studentProfiles.values()).find(p => p.userId === userId);
+    const [profile] = await db
+      .select()
+      .from(studentProfiles)
+      .where(eq(studentProfiles.userId, userId));
+    return profile || undefined;
   }
 
   async createStudentProfile(insertProfile: InsertStudentProfile): Promise<StudentProfile> {
-    const id = randomUUID();
-    const profile: StudentProfile = {
-      ...insertProfile,
-      id,
-      preferredLearningMode: insertProfile.preferredLearningMode ?? null,
-      overallMastery: 0,
-      streak: 0,
-      topicsCompleted: [],
-      weakAreas: [],
-      lastActiveAt: new Date()
-    };
-    this.studentProfiles.set(id, profile);
+    const [profile] = await db.insert(studentProfiles).values(insertProfile).returning();
     return profile;
   }
 
   async updateStudentProfile(userId: string, updates: Partial<StudentProfile>): Promise<StudentProfile> {
-    const profile = await this.getStudentProfile(userId);
-    if (!profile) {
+    const [updated] = await db
+      .update(studentProfiles)
+      .set({ ...updates, lastActiveAt: new Date() })
+      .where(eq(studentProfiles.userId, userId))
+      .returning();
+    
+    if (!updated) {
       throw new Error(`Profile for user ${userId} not found`);
     }
-    const updated = { ...profile, ...updates, lastActiveAt: new Date() };
-    this.studentProfiles.set(profile.id, updated);
     return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

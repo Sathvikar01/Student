@@ -12,7 +12,7 @@ export default function TopicInput() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (topic.trim()) {
-      console.log('Topic submitted:', topic);
+      sessionStorage.setItem('selectedTopic', topic.trim());
       setLocation('/mode-selection');
     }
   };

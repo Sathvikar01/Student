@@ -1,26 +1,54 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, XCircle, Clock, TrendingUp, ArrowRight, Lightbulb } from "lucide-react";
 import { useLocation } from "wouter";
+import { useSession } from "@/lib/session-context";
+
+interface QuizResults {
+  score: number;
+  masteryLevel: string;
+  recommendation: string;
+  correctCount: number;
+  totalQuestions: number;
+  attempt: {
+    answers: any[];
+  };
+}
 
 export default function ResultsScreen() {
   const [, setLocation] = useLocation();
+  const { topicTitle } = useSession();
+  const [results, setResults] = useState<QuizResults | null>(null);
 
-  const score = 4;
-  const totalQuestions = 5;
-  const percentage = Math.round((score / totalQuestions) * 100);
-  const timeSpent = "3:45";
-  const masteryLevel = percentage >= 80 ? "Excellent" : percentage >= 60 ? "Good" : "Needs Work";
-  const masteryColor = percentage >= 80 ? "text-green-600 dark:text-green-400" : 
-                       percentage >= 60 ? "text-yellow-600 dark:text-yellow-400" : 
+  useEffect(() => {
+    const stored = sessionStorage.getItem('quizResults');
+    if (stored) {
+      setResults(JSON.parse(stored));
+    } else {
+      setLocation('/topic-input');
+    }
+  }, [setLocation]);
+
+  if (!results) {
+    return null;
+  }
+
+  const percentage = results.score;
+  const masteryDisplay = results.masteryLevel === "excellent" ? "Excellent" :
+                         results.masteryLevel === "good" ? "Good" :
+                         "Needs Work";
+  const masteryColor = results.masteryLevel === "excellent" ? "text-green-600 dark:text-green-400" : 
+                       results.masteryLevel === "good" ? "text-yellow-600 dark:text-yellow-400" : 
                        "text-red-600 dark:text-red-400";
 
-  const recommendation = percentage >= 80 
-    ? "You've mastered this topic! Ready for the next challenge."
-    : percentage >= 60 
-    ? "You're doing well! Let's reinforce with some flashcards."
-    : "Let's try a different learning approach to help you understand better.";
+  const totalTime = results.attempt.answers.reduce((sum: number, a: any) => sum + a.timeSpent, 0);
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -41,7 +69,7 @@ export default function ResultsScreen() {
             <div className="space-y-2">
               <h2 className="text-3xl font-bold font-heading">Quiz Complete!</h2>
               <p className={`text-xl font-medium ${masteryColor}`} data-testid="text-mastery-level">
-                {masteryLevel}
+                {masteryDisplay}
               </p>
             </div>
           </div>
@@ -56,21 +84,23 @@ export default function ResultsScreen() {
                   <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
                   <div>
                     <p className="text-sm text-muted-foreground">Correct</p>
-                    <p className="text-2xl font-bold" data-testid="text-correct">{score}</p>
+                    <p className="text-2xl font-bold" data-testid="text-correct">{results.correctCount}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 p-4 bg-red-500/10 rounded-lg border border-red-500/20">
                   <XCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
                   <div>
                     <p className="text-sm text-muted-foreground">Incorrect</p>
-                    <p className="text-2xl font-bold" data-testid="text-incorrect">{totalQuestions - score}</p>
+                    <p className="text-2xl font-bold" data-testid="text-incorrect">
+                      {results.totalQuestions - results.correctCount}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 p-4 bg-blue-500/10 rounded-lg border border-blue-500/20">
                   <Clock className="h-8 w-8 text-blue-600 dark:text-blue-400" />
                   <div>
                     <p className="text-sm text-muted-foreground">Time</p>
-                    <p className="text-2xl font-bold" data-testid="text-time">{timeSpent}</p>
+                    <p className="text-2xl font-bold" data-testid="text-time">{formatTime(totalTime)}</p>
                   </div>
                 </div>
               </div>
@@ -96,7 +126,7 @@ export default function ResultsScreen() {
               </div>
             </CardHeader>
             <CardContent>
-              <CardDescription className="text-base mb-4">{recommendation}</CardDescription>
+              <CardDescription className="text-base mb-4">{results.recommendation}</CardDescription>
               <Button
                 size="lg"
                 onClick={() => setLocation('/flashcards')}
@@ -106,6 +136,16 @@ export default function ResultsScreen() {
               </Button>
             </CardContent>
           </Card>
+
+          <div className="flex justify-center">
+            <Button
+              variant="outline"
+              onClick={() => setLocation('/phase1-dashboard')}
+              data-testid="button-dashboard"
+            >
+              Go to Dashboard
+            </Button>
+          </div>
         </div>
       </main>
     </div>

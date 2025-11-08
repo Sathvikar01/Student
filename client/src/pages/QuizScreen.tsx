@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -6,41 +6,78 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useSession } from "@/lib/session-context";
+import { useToast } from "@/hooks/use-toast";
+import type { Quiz, QuizQuestion, QuizAnswer } from "@shared/schema";
 
 export default function QuizScreen() {
   const [, setLocation] = useLocation();
-  const [isGenerating, setIsGenerating] = useState(true);
-  const [currentQuestion, setCurrentQuestion] = useState(1);
+  const { sessionId, topicTitle } = useSession();
+  const { toast } = useToast();
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>("");
-  const [answers, setAnswers] = useState<string[]>([]);
+  const [answers, setAnswers] = useState<QuizAnswer[]>([]);
+  const [questionStartTime, setQuestionStartTime] = useState(Date.now());
 
-  useState(() => {
-    setTimeout(() => setIsGenerating(false), 2000);
+  if (!sessionId) {
+    useEffect(() => {
+      setLocation('/topic-input');
+    }, [setLocation]);
+    return null;
+  }
+
+  const { data: quiz, isLoading: isGenerating, error } = useQuery<Quiz>({
+    queryKey: ['/api/sessions', sessionId, 'generate-quiz'],
+    queryFn: async () => {
+      return await apiRequest<Quiz>(`/api/sessions/${sessionId}/generate-quiz`, {
+        method: 'POST'
+      });
+    },
+    retry: 1
   });
 
-  const totalQuestions = 5;
-  const progress = (currentQuestion / totalQuestions) * 100;
-
-  const question = "What is the worst-case time complexity of Bubble Sort?";
-  const options = ["O(n)", "O(n log n)", "O(n²)", "O(2ⁿ)"];
-
-  const handleSubmit = () => {
-    setAnswers([...answers, selectedAnswer]);
-    if (currentQuestion < totalQuestions) {
-      setCurrentQuestion(currentQuestion + 1);
-      setSelectedAnswer("");
-    } else {
-      console.log('Quiz completed, answers:', [...answers, selectedAnswer]);
+  const submitQuizMutation = useMutation({
+    mutationFn: async (finalAnswers: QuizAnswer[]) => {
+      if (!quiz) throw new Error('No quiz found');
+      
+      return await apiRequest(`/api/quizzes/${quiz.id}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ answers: finalAnswers })
+      });
+    },
+    onSuccess: (result) => {
+      sessionStorage.setItem('quizResults', JSON.stringify(result));
       setLocation('/results');
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to submit quiz. Please try again.",
+        variant: "destructive"
+      });
+      console.error('Failed to submit quiz:', error);
     }
-  };
+  });
 
-  if (isGenerating) {
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate quiz. Please try again.",
+        variant: "destructive"
+      });
+      setTimeout(() => setLocation('/topic-input'), 2000);
+    }
+  }, [error, toast, setLocation]);
+
+  if (isGenerating || !quiz) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <Card className="w-full max-w-md">
           <CardContent className="p-12 text-center space-y-6">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
+            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" data-testid="loader-generating" />
             <div className="space-y-2">
               <h3 className="text-xl font-semibold font-heading">Generating Your Quiz</h3>
               <p className="text-muted-foreground">
@@ -53,12 +90,42 @@ export default function QuizScreen() {
     );
   }
 
+  const questions = quiz.questions as QuizQuestion[];
+  const currentQuestion = questions[currentQuestionIndex];
+  const totalQuestions = questions.length;
+  const progress = ((currentQuestionIndex + 1) / totalQuestions) * 100;
+
+  const handleNext = () => {
+    if (!selectedAnswer) return;
+
+    const timeSpent = Math.round((Date.now() - questionStartTime) / 1000);
+    const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+
+    const answer: QuizAnswer = {
+      questionId: currentQuestion.id,
+      selectedAnswer,
+      isCorrect,
+      timeSpent
+    };
+
+    const newAnswers = [...answers, answer];
+    setAnswers(newAnswers);
+
+    if (currentQuestionIndex < totalQuestions - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setSelectedAnswer("");
+      setQuestionStartTime(Date.now());
+    } else {
+      submitQuizMutation.mutate(newAnswers);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
         <div className="container mx-auto px-6 py-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold font-heading">Bubble Sort Quiz</h1>
+            <h1 className="text-2xl font-bold font-heading" data-testid="text-topic-title">{topicTitle || 'Quiz'}</h1>
             <p className="text-sm text-muted-foreground">Test your understanding</p>
           </div>
         </div>
@@ -68,7 +135,9 @@ export default function QuizScreen() {
         <div className="max-w-2xl mx-auto space-y-8">
           <div className="space-y-2">
             <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Question {currentQuestion} of {totalQuestions}</span>
+              <span className="text-muted-foreground" data-testid="text-question-counter">
+                Question {currentQuestionIndex + 1} of {totalQuestions}
+              </span>
               <span className="font-medium">{Math.round(progress)}% Complete</span>
             </div>
             <Progress value={progress} data-testid="progress-quiz" />
@@ -76,12 +145,14 @@ export default function QuizScreen() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl font-heading leading-relaxed">{question}</CardTitle>
+              <CardTitle className="text-xl font-heading leading-relaxed" data-testid="text-question">
+                {currentQuestion.question}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <RadioGroup value={selectedAnswer} onValueChange={setSelectedAnswer}>
                 <div className="space-y-3">
-                  {options.map((option, index) => (
+                  {currentQuestion.options.map((option, index) => (
                     <div
                       key={index}
                       className={`flex items-center space-x-3 p-4 rounded-lg border-2 cursor-pointer hover-elevate transition-all ${
@@ -105,12 +176,24 @@ export default function QuizScreen() {
               <Button
                 className="w-full"
                 size="lg"
-                onClick={handleSubmit}
-                disabled={!selectedAnswer}
+                onClick={handleNext}
+                disabled={!selectedAnswer || submitQuizMutation.isPending}
                 data-testid="button-submit"
               >
-                {currentQuestion === totalQuestions ? 'Submit Quiz' : 'Next Question'}
-                <ArrowRight className="ml-2 h-5 w-5" />
+                {submitQuizMutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Submitting...
+                  </>
+                ) : currentQuestionIndex === totalQuestions - 1 ? (
+                  <>
+                    Submit Quiz <ArrowRight className="ml-2 h-5 w-5" />
+                  </>
+                ) : (
+                  <>
+                    Next Question <ArrowRight className="ml-2 h-5 w-5" />
+                  </>
+                )}
               </Button>
             </CardContent>
           </Card>
