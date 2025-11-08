@@ -27,6 +27,8 @@ export const learningSessions = pgTable("learning_sessions", {
   completedAt: timestamp("completed_at"),
   timeSpent: integer("time_spent").notNull().default(0),
   interactionLogs: jsonb("interaction_logs").notNull().default([]),
+  generatedVisualization: jsonb("generated_visualization"),
+  chatHistory: jsonb("chat_history").notNull().default([]),
   status: text("status").notNull().default("in_progress"),
 });
 
@@ -133,9 +135,22 @@ export interface FlashcardItem {
 }
 
 export interface InteractionLog {
-  event: "pause" | "replay" | "scroll" | "step_forward" | "speed_change";
+  event: "pause" | "replay" | "scroll" | "step_forward" | "speed_change" | "code_rendered" | "chat_message_sent" | "chat_message_received";
   timestamp: number;
   metadata?: Record<string, any>;
+}
+
+export interface GeneratedVisualization {
+  code: string;
+  language: "html" | "javascript" | "python";
+  instructions?: string;
+  generatedAt: number;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp: number;
 }
 
 export interface QuizAnswer {

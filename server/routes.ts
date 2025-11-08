@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { generateQuiz, generateFlashcards, calculateMasteryLevel } from "./gemini";
-import type { QuizAnswer, InteractionLog } from "@shared/schema";
+import { generateQuiz, generateFlashcards, calculateMasteryLevel, generateVisualization, chatWithAI } from "./gemini";
+import type { QuizAnswer, InteractionLog, ChatMessage, GeneratedVisualization } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions/start", async (req, res) => {
@@ -154,6 +154,119 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("[Flashcard Generation Error]", error);
       res.status(500).json({ 
         error: "Failed to generate flashcards", 
+        details: error.message || "Unknown error",
+        hint: "Check GEMINI_API_KEY is set correctly"
+      });
+    }
+  });
+
+  app.post("/api/sessions/:id/generate-visualization", async (req, res) => {
+    try {
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      if (session.generatedVisualization) {
+        console.log(`[Visualization Cache Hit] Returning existing visualization for session ${session.id}`);
+        return res.json(session.generatedVisualization);
+      }
+
+      console.log(`[Generating Visualization] Topic: ${session.topicTitle}`);
+
+      const visualizationData = await generateVisualization(session.topicTitle);
+
+      const generatedViz: GeneratedVisualization = {
+        code: visualizationData.code,
+        language: visualizationData.language,
+        instructions: visualizationData.instructions,
+        generatedAt: Date.now()
+      };
+
+      await storage.updateSession(session.id, {
+        generatedVisualization: generatedViz
+      });
+
+      await storage.logInteraction(session.id, {
+        event: "code_rendered",
+        timestamp: Date.now(),
+        metadata: { language: visualizationData.language }
+      });
+
+      console.log(`[Visualization Generated] Session: ${session.id}, Code length: ${visualizationData.code.length} chars`);
+
+      res.json(generatedViz);
+    } catch (error: any) {
+      console.error("[Visualization Generation Error]", error);
+      res.status(500).json({ 
+        error: "Failed to generate visualization", 
+        details: error.message || "Unknown error",
+        hint: "Check GEMINI_API_KEY is set correctly and using gemini-2.5-pro"
+      });
+    }
+  });
+
+  app.post("/api/sessions/:id/chat", async (req, res) => {
+    try {
+      const { message } = req.body;
+
+      if (!message) {
+        return res.status(400).json({ error: "Message is required" });
+      }
+
+      const session = await storage.getSession(req.params.id);
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      const chatHistory = Array.isArray(session.chatHistory) 
+        ? (session.chatHistory as ChatMessage[])
+        : [];
+
+      console.log(`[Chat Request] Session: ${session.id}, Message: ${message.substring(0, 50)}...`);
+
+      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory);
+
+      const userMessage: ChatMessage = {
+        role: "user",
+        content: message,
+        timestamp: Date.now()
+      };
+
+      const assistantMessage: ChatMessage = {
+        role: "assistant",
+        content: aiResponse,
+        timestamp: Date.now()
+      };
+
+      const updatedHistory = [...chatHistory, userMessage, assistantMessage];
+
+      await storage.updateSession(session.id, {
+        chatHistory: updatedHistory
+      });
+
+      await storage.logInteraction(session.id, {
+        event: "chat_message_sent",
+        timestamp: Date.now(),
+        metadata: { messageLength: message.length }
+      });
+
+      await storage.logInteraction(session.id, {
+        event: "chat_message_received",
+        timestamp: Date.now(),
+        metadata: { responseLength: aiResponse.length }
+      });
+
+      console.log(`[Chat Response] Session: ${session.id}, Response length: ${aiResponse.length} chars`);
+
+      res.json({ 
+        message: assistantMessage,
+        history: updatedHistory
+      });
+    } catch (error: any) {
+      console.error("[Chat Error]", error);
+      res.status(500).json({ 
+        error: "Failed to get AI response", 
         details: error.message || "Unknown error",
         hint: "Check GEMINI_API_KEY is set correctly"
       });

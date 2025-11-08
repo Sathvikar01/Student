@@ -76,16 +76,8 @@ Respond with JSON in this exact format:
     
     let rawJson: string | undefined;
     
-    if (typeof response.text === 'function') {
-      rawJson = await response.text();
-    } else if (typeof response.text === 'string') {
+    if (typeof response.text === 'string') {
       rawJson = response.text;
-    } else if (response.response?.text) {
-      if (typeof response.response.text === 'function') {
-        rawJson = await response.response.text();
-      } else {
-        rawJson = response.response.text;
-      }
     } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
       rawJson = response.candidates[0].content.parts[0].text;
     }
@@ -163,16 +155,8 @@ Respond with JSON in this exact format:
 
     let rawJson: string | undefined;
     
-    if (typeof response.text === 'function') {
-      rawJson = await response.text();
-    } else if (typeof response.text === 'string') {
+    if (typeof response.text === 'string') {
       rawJson = response.text;
-    } else if (response.response?.text) {
-      if (typeof response.response.text === 'function') {
-        rawJson = await response.response.text();
-      } else {
-        rawJson = response.response.text;
-      }
     } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
       rawJson = response.candidates[0].content.parts[0].text;
     }
@@ -190,6 +174,137 @@ Respond with JSON in this exact format:
   } catch (error) {
     console.error("Failed to generate flashcards:", error);
     throw new Error(`Failed to generate flashcards: ${error}`);
+  }
+}
+
+export async function generateVisualization(
+  topicTitle: string
+): Promise<{ code: string; language: "html"; instructions: string }> {
+  try {
+    const systemPrompt = `You are an expert at creating interactive algorithm visualizations.
+Generate a complete, self-contained HTML file that visualizes the "${topicTitle}" algorithm.
+
+Requirements:
+- Must be a single HTML file with embedded CSS and JavaScript
+- Include interactive controls (play, pause, step, speed control)
+- Use animations to show algorithm steps clearly
+- Add explanatory text to show what's happening at each step
+- Use clear colors and visual indicators
+- Make it educational and engaging
+- The code must be production-ready and executable
+- No external dependencies - everything must be inline
+- Use modern JavaScript (ES6+)
+- Responsive design that works on all screen sizes
+
+Respond with JSON in this exact format:
+{
+  "code": "<!DOCTYPE html><html>...</html>",
+  "language": "html",
+  "instructions": "Brief instructions on how to interact with the visualization"
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-pro",
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "object",
+          properties: {
+            code: { type: "string" },
+            language: { type: "string" },
+            instructions: { type: "string" }
+          },
+          required: ["code", "language", "instructions"]
+        }
+      },
+      contents: `Create an interactive visualization for: ${topicTitle}`
+    });
+
+    let rawJson: string | undefined;
+    
+    if (typeof response.text === 'string') {
+      rawJson = response.text;
+    } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+      rawJson = response.candidates[0].content.parts[0].text;
+    }
+    
+    console.log('[Gemini Visualization] Generated code for:', topicTitle);
+    
+    if (!rawJson) {
+      console.error('[Gemini Visualization] Response object:', JSON.stringify(response, null, 2));
+      throw new Error("Empty response from Gemini - unable to extract visualization code");
+    }
+
+    const data = JSON.parse(rawJson);
+    console.log('[Gemini Visualization] Code length:', data.code?.length || 0, 'characters');
+    return data as { code: string; language: "html"; instructions: string };
+  } catch (error) {
+    console.error("Failed to generate visualization:", error);
+    throw new Error(`Failed to generate visualization: ${error}`);
+  }
+}
+
+export async function chatWithAI(
+  topicTitle: string,
+  userMessage: string,
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>
+): Promise<string> {
+  try {
+    const systemPrompt = `You are an expert computer science tutor helping students learn about "${topicTitle}".
+
+Your role:
+- Answer questions clearly and concisely
+- Use examples and analogies to explain concepts
+- Break down complex topics into simpler parts
+- Encourage critical thinking with follow-up questions
+- Reference time/space complexity when relevant
+- Provide code examples when helpful
+- Keep responses focused and student-friendly
+
+Guidelines:
+- Keep responses under 250 words
+- Use bullet points for clarity when listing multiple items
+- Include code snippets in markdown format when appropriate
+- Ask clarifying questions if the student's question is unclear`;
+
+    const conversationHistory = chatHistory.map(msg => ({
+      role: msg.role === "user" ? "user" : "model",
+      parts: [{ text: msg.content }]
+    }));
+
+    conversationHistory.push({
+      role: "user",
+      parts: [{ text: userMessage }]
+    });
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: {
+        systemInstruction: systemPrompt,
+      },
+      contents: conversationHistory
+    });
+
+    let responseText: string | undefined;
+    
+    if (typeof response.text === 'string') {
+      responseText = response.text;
+    } else if (response.candidates?.[0]?.content?.parts?.[0]?.text) {
+      responseText = response.candidates[0].content.parts[0].text;
+    }
+    
+    console.log('[Gemini Chat] Response for:', topicTitle, '- Length:', responseText?.length || 0);
+    
+    if (!responseText) {
+      console.error('[Gemini Chat] Response object:', JSON.stringify(response, null, 2));
+      throw new Error("Empty response from Gemini chat");
+    }
+
+    return responseText;
+  } catch (error) {
+    console.error("Failed to chat with AI:", error);
+    throw new Error(`Failed to get AI response: ${error}`);
   }
 }
 
