@@ -200,7 +200,7 @@ export default function Phase1Dashboard() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => setLocation('/phase1-dashboard')}
+              onClick={() => setLocation('/history')}
               data-testid="button-history"
               className="hidden sm:flex"
             >
