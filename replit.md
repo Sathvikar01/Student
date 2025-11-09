@@ -4,6 +4,12 @@
 
 This is an adaptive learning platform that creates personalized, multi-lesson learning experiences from either text prompts or PDF documents. The system uses AI to analyze content and automatically generate structured curricula with 2-4 progressive lessons, each with its own interactive learning session, quizzes, and flashcards.
 
+**Recent Updates (Nov 2025):**
+- Added animated, card-based flashcard system with 3D flip animations
+- Implemented floating card deck overlay with realistic playing card dimensions (3.5:2.5 ratio)
+- Enhanced visual energy across all pages with animated gradient backgrounds
+- Added engaging micro-interactions and hover effects throughout the platform
+
 **Core Learning Flow:**
 1. Student enters a topic OR uploads a PDF document
 2. AI analyzes the content and creates a "Collection" with 2-4 sequential lessons
