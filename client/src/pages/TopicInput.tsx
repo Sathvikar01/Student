@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowRight, Loader2, LayoutDashboard, Upload, BookOpen, Search, Sparkles, Clock } from "lucide-react";
+import { ArrowRight, Loader2, LayoutDashboard, Upload, BookOpen, Search, Brain, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -249,7 +249,7 @@ export default function TopicInput() {
                         <Loader2 className="h-5 w-5 animate-spin" />
                       ) : (
                         <>
-                          <Sparkles className="mr-2 h-4 w-4" />
+                          <ArrowRight className="mr-2 h-4 w-4" />
                           Go!
                         </>
                       )}
@@ -460,8 +460,8 @@ export default function TopicInput() {
               </p>
             </div>
             <div className="text-center space-y-2 p-4 rounded-lg hover-elevate transition-all">
-              <div className="w-10 h-10 rounded-full bg-accent/10 mx-auto flex items-center justify-center">
-                <Sparkles className="h-5 w-5 text-accent-text dark:text-accent" />
+              <div className="w-10 h-10 rounded-full bg-primary/10 mx-auto flex items-center justify-center">
+                <Brain className="h-5 w-5 text-primary" />
               </div>
               <h4 className="font-display font-semibold">AI-Powered</h4>
               <p className="text-sm text-muted-foreground">
