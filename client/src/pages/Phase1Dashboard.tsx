@@ -183,13 +183,17 @@ export default function Phase1Dashboard() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div className="flex items-center space-x-3">
-              <motion.img 
-                src={logoImage} 
-                alt="StudyCrew" 
-                className="h-12 w-12 object-contain"
+              <motion.div
+                className="h-12 w-12 rounded-full bg-gradient-to-br from-primary/10 to-accent/10 p-1 flex items-center justify-center"
                 whileHover={{ scale: 1.05 }}
                 transition={{ type: "spring", stiffness: 300 }}
-              />
+              >
+                <img 
+                  src={logoImage} 
+                  alt="StudyCrew" 
+                  className="h-full w-full object-contain rounded-full"
+                />
+              </motion.div>
               <div>
                 <h1 className="text-2xl font-display font-bold tracking-tight">StudyCrew</h1>
                 <p className="text-xs text-muted-foreground">Your Learning Dashboard</p>
