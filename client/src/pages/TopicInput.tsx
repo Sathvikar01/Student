@@ -159,7 +159,7 @@ export default function TopicInput() {
         <div className="container mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <motion.div
-              className="h-12 w-12 rounded-full bg-gradient-to-br from-primary/10 to-accent/10 p-1 flex items-center justify-center"
+              className="h-16 w-16 rounded-full bg-gradient-to-br from-primary/10 to-accent/10 p-1 flex items-center justify-center"
               whileHover={{ scale: 1.05 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
