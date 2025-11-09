@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session-context";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { motion } from "framer-motion";
 import type { QuizQuestion, ChatMessage } from "@shared/schema";
 
 interface QuizResults {
@@ -206,7 +207,33 @@ export default function ResultsScreen() {
   };
 
   return (
-    <div className="h-screen bg-gradient-to-b from-background to-muted/20 flex flex-col overflow-hidden">
+    <div className="h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 flex flex-col overflow-hidden relative">
+      {/* Animated background elements */}
+      <motion.div
+        className="absolute top-20 right-0 w-96 h-96 bg-success/10 rounded-full blur-3xl pointer-events-none"
+        animate={{
+          scale: [1, 1.3, 1],
+          opacity: [0.2, 0.4, 0.2],
+        }}
+        transition={{
+          duration: 9,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+      <motion.div
+        className="absolute bottom-20 left-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none"
+        animate={{
+          scale: [1.3, 1, 1.3],
+          opacity: [0.4, 0.2, 0.4],
+        }}
+        transition={{
+          duration: 9,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+      
       <header className="border-b bg-background/95 backdrop-blur z-10 flex-shrink-0">
         <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
           <div className="flex items-center justify-between gap-2">
