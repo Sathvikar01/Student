@@ -10,6 +10,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/session-context";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { motion } from "framer-motion";
 import type { LearningSession, Collection, Lesson } from "@shared/schema";
 
 export default function TopicInput() {
@@ -145,15 +146,50 @@ export default function TopicInput() {
   const isLoading = startSessionMutation.isPending || createCollectionMutation.isPending;
 
   return (
-    <div className="h-screen bg-background overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+    <div className="h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 overflow-y-auto flex items-center justify-center p-4 sm:p-6 relative">
+      {/* Animated background elements */}
+      <motion.div
+        className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none"
+        animate={{
+          scale: [1, 1.2, 1],
+          opacity: [0.3, 0.5, 0.3],
+        }}
+        transition={{
+          duration: 8,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+      <motion.div
+        className="absolute bottom-0 left-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none"
+        animate={{
+          scale: [1.2, 1, 1.2],
+          opacity: [0.5, 0.3, 0.5],
+        }}
+        transition={{
+          duration: 8,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+
       <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
       </div>
-      <div className="w-full max-w-2xl space-y-6 sm:space-y-8">
+      <motion.div 
+        className="w-full max-w-2xl space-y-6 sm:space-y-8"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
         <div className="text-center space-y-3 sm:space-y-4">
-          <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-primary/10 mb-2 sm:mb-4">
+          <motion.div 
+            className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-primary/10 mb-2 sm:mb-4"
+            whileHover={{ scale: 1.1, rotate: 5 }}
+            transition={{ type: "spring", stiffness: 300 }}
+          >
             <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-          </div>
+          </motion.div>
           <h1 className="text-3xl sm:text-5xl font-bold font-heading px-4">
             What are you curious about?
           </h1>
@@ -162,7 +198,12 @@ export default function TopicInput() {
           </p>
         </div>
 
-        <Card className="border-2">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.2, duration: 0.5 }}
+        >
+        <Card className="border-2 hover-elevate">
           <CardHeader className="pb-4">
             <CardTitle className="font-heading text-xl">Let's get started</CardTitle>
             <CardDescription className="text-base">
@@ -299,6 +340,7 @@ export default function TopicInput() {
             </Tabs>
           </CardContent>
         </Card>
+        </motion.div>
 
         <div className="space-y-4">
           <p className="text-sm font-medium text-muted-foreground text-center">Need inspiration? Try one of these:</p>
@@ -339,7 +381,7 @@ export default function TopicInput() {
             Learning History
           </Button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }
