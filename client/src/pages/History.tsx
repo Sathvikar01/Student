@@ -347,12 +347,6 @@ export default function History() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="flex flex-wrap gap-6 text-sm">
-                        <div className="flex items-center gap-2 text-primary">
-                          <Clock className="h-4 w-4" />
-                          <span className="font-medium" data-testid={`text-session-time-${session.id}`}>
-                            {Math.round(session.timeSpent / 60)} min
-                          </span>
-                        </div>
                         <div className="flex items-center gap-2 text-accent-text dark:text-accent">
                           <MessageSquare className="h-4 w-4" />
                           <span className="font-medium" data-testid={`text-session-messages-${session.id}`}>
