@@ -2,20 +2,24 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { TextShimmer } from "@/components/ui/text-shimmer";
-import { ArrowRight, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { Loader2, Check } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useSession } from "@/lib/session-context";
 import { useToast } from "@/hooks/use-toast";
+import { FlipCard } from "@/components/FlipCard";
+import { CardDeckOverlay } from "@/components/CardDeckOverlay";
+import { motion } from "framer-motion";
 import type { Flashcard, FlashcardItem } from "@shared/schema";
 
 export default function FlashcardsScreen() {
   const [, setLocation] = useLocation();
-  const { sessionId, topicTitle } = useSession();
+  const { sessionId, topicTitle, collectionId, lessonId } = useSession();
   const { toast } = useToast();
   const [currentCard, setCurrentCard] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [showOverlay, setShowOverlay] = useState(false);
 
   if (!sessionId) {
     useEffect(() => {
@@ -44,22 +48,39 @@ export default function FlashcardsScreen() {
     }
   }, [error, toast, setLocation]);
 
+  useEffect(() => {
+    if (flashcardsData && !isGenerating) {
+      setTimeout(() => setShowOverlay(true), 300);
+    }
+  }, [flashcardsData, isGenerating]);
+
   if (isGenerating || !flashcardsData) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <Card className="w-full max-w-md">
-          <CardContent className="p-12 text-center space-y-6">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" data-testid="loader-generating" />
-            <div className="space-y-2">
-              <TextShimmer as="h3" className="text-xl font-semibold font-heading">
-                Creating Flashcards
-              </TextShimmer>
-              <p className="text-muted-foreground">
-                AI is generating key concepts for you to review...
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 flex items-center justify-center p-6">
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.5 }}
+        >
+          <Card className="w-full max-w-md border-2">
+            <CardContent className="p-12 text-center space-y-6">
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+              >
+                <Loader2 className="h-12 w-12 text-primary mx-auto" data-testid="loader-generating" />
+              </motion.div>
+              <div className="space-y-2">
+                <TextShimmer as="h3" className="text-xl font-semibold font-heading">
+                  Creating Your Flashcards
+                </TextShimmer>
+                <p className="text-muted-foreground">
+                  Preparing key concepts for you to master...
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
       </div>
     );
   }
@@ -81,102 +102,85 @@ export default function FlashcardsScreen() {
     }
   };
 
+  const handleReset = () => {
+    setCurrentCard(0);
+    setIsFlipped(false);
+  };
+
   const handleFinish = () => {
-    setLocation('/phase1-dashboard');
+    if (collectionId) {
+      setLocation(`/collections/${collectionId}`);
+    } else {
+      setLocation('/phase1-dashboard');
+    }
+  };
+
+  const handleClose = () => {
+    setShowOverlay(false);
+    setTimeout(() => handleFinish(), 300);
   };
 
   return (
-    <div className="h-screen bg-background flex flex-col overflow-hidden">
-      <header className="border-b flex-shrink-0">
-        <div className="container mx-auto px-6 py-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold font-heading">Review Flashcards</h1>
-            <p className="text-sm text-muted-foreground">
-              Card {currentCard + 1} of {flashcards.length} - {topicTitle}
-            </p>
-          </div>
-        </div>
-      </header>
+    <div className="h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 flex items-center justify-center">
+      <CardDeckOverlay
+        isOpen={showOverlay}
+        onClose={handleClose}
+        currentIndex={currentCard}
+        totalCards={flashcards.length}
+        onNext={handleNext}
+        onPrevious={handlePrev}
+        onReset={handleReset}
+        title={`${topicTitle} Flashcards`}
+        showControls={true}
+      >
+        <FlipCard
+          isFlipped={isFlipped}
+          onFlip={setIsFlipped}
+          front={
+            <div className="flex flex-col items-center justify-center h-full space-y-4">
+              <div className="inline-block px-4 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium uppercase tracking-wider mb-2">
+                Question
+              </div>
+              <p className="text-2xl sm:text-3xl font-heading leading-relaxed px-4" data-testid="text-question">
+                {card.question}
+              </p>
+              <p className="text-sm text-muted-foreground mt-auto">Tap to reveal answer</p>
+            </div>
+          }
+          back={
+            <div className="flex flex-col items-center justify-center h-full space-y-4">
+              <div className="inline-block px-4 py-1 rounded-full bg-success/10 text-success text-xs font-medium uppercase tracking-wider mb-2 flex items-center gap-2">
+                <Check className="h-3 w-3" />
+                Answer
+              </div>
+              <p className="text-xl sm:text-2xl leading-relaxed px-4" data-testid="text-answer">
+                {card.answer}
+              </p>
+              <p className="text-sm text-muted-foreground mt-auto">Tap to see question again</p>
+            </div>
+          }
+          className="w-full h-full"
+        />
+      </CardDeckOverlay>
 
-      <main className="flex-1 overflow-y-auto">
-        <div className="container mx-auto px-6 py-8">
-        <div className="max-w-3xl mx-auto space-y-8">
-          <div 
-            className="perspective-1000 cursor-pointer aspect-video"
-            onClick={() => setIsFlipped(!isFlipped)}
-            data-testid="flashcard"
+      {currentCard === flashcards.length - 1 && (
+        <motion.div
+          className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-[60]"
+          initial={{ y: 100, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.5, type: "spring", damping: 15 }}
+        >
+          <Button
+            size="lg"
+            onClick={handleFinish}
+            className="shadow-xl"
+            data-testid="button-finish"
           >
-            <div 
-              className={`relative w-full h-full transition-transform duration-500 transform-style-3d ${
-                isFlipped ? '[transform:rotateY(180deg)]' : ''
-              }`}
-            >
-              <Card className="absolute w-full h-full backface-hidden hover-elevate">
-                <CardContent className="flex items-center justify-center h-full p-8 text-center">
-                  <div className="space-y-4">
-                    <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Question</p>
-                    <p className="text-2xl font-heading leading-relaxed" data-testid="text-question">{card.question}</p>
-                    <p className="text-sm text-muted-foreground">Click to reveal answer</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="absolute w-full h-full backface-hidden [transform:rotateY(180deg)] hover-elevate">
-                <CardContent className="flex items-center justify-center h-full p-8 text-center">
-                  <div className="space-y-4">
-                    <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Answer</p>
-                    <p className="text-xl leading-relaxed" data-testid="text-answer">{card.answer}</p>
-                    <p className="text-sm text-muted-foreground">Click to see question</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <Button
-              variant="outline"
-              onClick={handlePrev}
-              disabled={currentCard === 0}
-              data-testid="button-previous"
-            >
-              <ChevronLeft className="mr-2 h-5 w-5" />
-              Previous
-            </Button>
-
-            <div className="flex gap-2">
-              {flashcards.map((_, index) => (
-                <div
-                  key={index}
-                  className={`h-2 w-2 rounded-full transition-colors ${
-                    index === currentCard ? 'bg-primary' : 'bg-muted'
-                  }`}
-                  data-testid={`indicator-${index}`}
-                />
-              ))}
-            </div>
-
-            {currentCard < flashcards.length - 1 ? (
-              <Button
-                onClick={handleNext}
-                data-testid="button-next"
-              >
-                Next
-                <ChevronRight className="ml-2 h-5 w-5" />
-              </Button>
-            ) : (
-              <Button
-                onClick={handleFinish}
-                data-testid="button-finish"
-              >
-                Finish
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
-            )}
-          </div>
-        </div>
-        </div>
-      </main>
+            <Check className="mr-2 h-5 w-5" />
+            Finish Review
+          </Button>
+        </motion.div>
+      )}
     </div>
   );
 }
