@@ -183,13 +183,6 @@ export default function TopicInput() {
         transition={{ duration: 0.5 }}
       >
         <div className="text-center space-y-3 sm:space-y-4">
-          <motion.div 
-            className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-primary/10 mb-2 sm:mb-4"
-            whileHover={{ scale: 1.1, rotate: 5 }}
-            transition={{ type: "spring", stiffness: 300 }}
-          >
-            <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />
-          </motion.div>
           <h1 className="text-3xl sm:text-5xl font-bold font-heading px-4">
             What are you curious about?
           </h1>
