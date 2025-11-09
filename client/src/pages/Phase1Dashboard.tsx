@@ -51,6 +51,20 @@ export default function Phase1Dashboard() {
   const lastScore = lastSession?.attempt?.score || 0;
   const totalLessons = history?.length || 0;
 
+  // Check for streak achievement: ANY 3 consecutive lessons with 80%+ (once achieved, stays unlocked)
+  const hasStreak = (() => {
+    if (!history || history.length < 3) return false;
+    
+    // Scan entire history for any run of 3 consecutive 80%+ scores
+    for (let i = 0; i <= history.length - 3; i++) {
+      const threeInARow = history.slice(i, i + 3);
+      if (threeInARow.every(h => (h.attempt?.score || 0) >= 80)) {
+        return true;
+      }
+    }
+    return false;
+  })();
+
   // Calculate achievements
   const achievements: Achievement[] = [
     {
@@ -95,7 +109,7 @@ export default function Phase1Dashboard() {
       description: "3 lessons in a row with 80%+",
       icon: Flame,
       color: "from-destructive to-destructive/80",
-      unlocked: false
+      unlocked: hasStreak
     },
     {
       id: "genius",
@@ -276,7 +290,7 @@ export default function Phase1Dashboard() {
               <Card className="border-2">
                 <CardHeader>
                   <CardTitle className="font-display">Latest Progress</CardTitle>
-                  <CardDescription>{topicTitle || lastSession.topicTitle}</CardDescription>
+                  <CardDescription>{topicTitle || lastSession.session.topicTitle}</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="flex flex-col sm:flex-row items-center gap-8">
