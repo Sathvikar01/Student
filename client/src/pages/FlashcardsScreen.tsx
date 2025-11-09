@@ -21,12 +21,12 @@ export default function FlashcardsScreen() {
   const [isFlipped, setIsFlipped] = useState(false);
   const [showOverlay, setShowOverlay] = useState(false);
 
-  if (!sessionId) {
-    useEffect(() => {
+  // Redirect if no session (must be before conditional returns)
+  useEffect(() => {
+    if (!sessionId) {
       setLocation('/');
-    }, [setLocation]);
-    return null;
-  }
+    }
+  }, [sessionId, setLocation]);
 
   const { data: session } = useQuery<LearningSession>({
     queryKey: ['/api/sessions', sessionId],
@@ -87,6 +87,11 @@ export default function FlashcardsScreen() {
       setTimeout(() => setShowOverlay(true), 300);
     }
   }, [flashcardsData, isGenerating]);
+
+  // Early return after all hooks - fixes Rules of Hooks violation
+  if (!sessionId) {
+    return null;
+  }
 
   if (isGenerating || !flashcardsData) {
     return (
