@@ -8,6 +8,7 @@ import { useSession } from "@/lib/session-context";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { motion } from "framer-motion";
 import type { Collection, Lesson, UserLessonProgress, LearningSession } from "@shared/schema";
 
 export default function CollectionView() {
@@ -107,7 +108,33 @@ export default function CollectionView() {
   const isAllComplete = completedLessons === collection.totalLessons;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 relative overflow-hidden">
+      {/* Animated background elements */}
+      <motion.div
+        className="absolute top-20 right-0 w-96 h-96 bg-success/10 rounded-full blur-3xl pointer-events-none"
+        animate={{
+          scale: [1, 1.3, 1],
+          opacity: [0.2, 0.4, 0.2],
+        }}
+        transition={{
+          duration: 10,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+      <motion.div
+        className="absolute bottom-20 left-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none"
+        animate={{
+          scale: [1.3, 1, 1.3],
+          opacity: [0.4, 0.2, 0.4],
+        }}
+        transition={{
+          duration: 10,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+
       <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
       </div>
@@ -135,7 +162,12 @@ export default function CollectionView() {
           </div>
         </div>
 
-        <Card className="border-2">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+        <Card className="border-2 hover-elevate">
           <CardHeader className="pb-4">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="flex-1">
@@ -177,6 +209,7 @@ export default function CollectionView() {
             )}
           </CardContent>
         </Card>
+        </motion.div>
 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
