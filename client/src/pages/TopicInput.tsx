@@ -238,7 +238,7 @@ export default function TopicInput() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5, duration: 0.5 }}
           >
-            <Card className="border-2 shadow-xl">
+            <Card className="shadow-xl">
               <CardContent className="pt-6">
                 <Tabs defaultValue="topic" className="w-full">
                   <TabsList className="grid w-full grid-cols-2 mb-6">
@@ -260,7 +260,7 @@ export default function TopicInput() {
                           placeholder="What do you want to learn about?"
                           value={topic}
                           onChange={(e) => setTopic(e.target.value)}
-                          className="text-base sm:text-lg h-14 border-2 focus-visible:ring-2"
+                          className="text-base sm:text-lg h-14 focus-visible:ring-2"
                           data-testid="input-topic"
                           autoFocus
                         />
@@ -311,7 +311,7 @@ export default function TopicInput() {
                   <TabsContent value="pdf" className="min-h-[400px]">
                     <form onSubmit={handleFileSubmit} className="space-y-4">
                       <div className="space-y-4">
-                        <div className="border-2 border-dashed rounded-lg p-8 sm:p-10 text-center hover-elevate transition-colors">
+                        <div className="border border-dashed rounded-lg p-8 sm:p-10 text-center hover-elevate transition-colors">
                           <Input
                             type="file"
                             accept=".pdf"
@@ -406,7 +406,7 @@ export default function TopicInput() {
             </div>
             <div className="text-center space-y-2">
               <div className="w-12 h-12 rounded-full bg-accent/10 mx-auto flex items-center justify-center mb-3">
-                <svg className="h-6 w-6 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-6 w-6 text-accent-text dark:text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                 </svg>
               </div>

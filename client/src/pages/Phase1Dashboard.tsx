@@ -31,17 +31,16 @@ export default function Phase1Dashboard() {
   const isLoading = profileLoading || historyLoading;
 
   const getMasteryColor = (score: number) => {
-    if (score >= 80) return "text-success dark:text-success";
-    if (score >= 60) return "text-warning dark:text-warning";
-    return "text-destructive dark:text-destructive";
+    if (score >= 80) return "text-primary dark:text-primary";
+    return "text-accent-text dark:text-accent";
   };
 
   const getMasteryBadge = (score: number) => {
-    if (score >= 90) return { label: "Expert", color: "from-primary to-primary/80" };
-    if (score >= 80) return { label: "Advanced", color: "from-success to-success/80" };
-    if (score >= 70) return { label: "Proficient", color: "from-accent to-accent/80" };
-    if (score >= 60) return { label: "Intermediate", color: "from-warning to-warning/80" };
-    return { label: "Beginner", color: "from-muted to-muted/80" };
+    if (score >= 90) return { label: "Expert", color: "from-primary via-primary/90 to-accent" };
+    if (score >= 80) return { label: "Advanced", color: "from-primary to-primary" };
+    if (score >= 70) return { label: "Proficient", color: "from-accent to-accent" };
+    if (score >= 60) return { label: "Intermediate", color: "from-accent/80 to-accent" };
+    return { label: "Beginner", color: "from-primary/60 to-primary/80" };
   };
 
   const currentMastery = profile?.overallMastery || 0;
@@ -72,7 +71,7 @@ export default function Phase1Dashboard() {
       title: "First Step",
       description: "Complete your first lesson",
       icon: BookOpen,
-      color: "from-primary to-primary/80",
+      color: "from-primary to-primary",
       unlocked: totalLessons >= 1
     },
     {
@@ -80,7 +79,7 @@ export default function Phase1Dashboard() {
       title: "Quick Learner",
       description: "Complete 5 lessons",
       icon: Zap,
-      color: "from-warning to-warning/80",
+      color: "from-accent to-accent",
       unlocked: totalLessons >= 5,
       progress: Math.min(totalLessons, 5),
       maxProgress: 5
@@ -90,7 +89,7 @@ export default function Phase1Dashboard() {
       title: "Quiz Master",
       description: "Score 90% or higher on a quiz",
       icon: Trophy,
-      color: "from-success to-success/80",
+      color: "from-primary via-primary to-accent",
       unlocked: history?.some(h => (h.attempt?.score || 0) >= 90) || false
     },
     {
@@ -98,7 +97,7 @@ export default function Phase1Dashboard() {
       title: "Dedicated",
       description: "Complete 10 lessons",
       icon: Award,
-      color: "from-accent to-accent/80",
+      color: "from-accent via-accent to-primary",
       unlocked: totalLessons >= 10,
       progress: Math.min(totalLessons, 10),
       maxProgress: 10
@@ -108,7 +107,7 @@ export default function Phase1Dashboard() {
       title: "On Fire",
       description: "3 lessons in a row with 80%+",
       icon: Flame,
-      color: "from-destructive to-destructive/80",
+      color: "from-accent to-accent/80",
       unlocked: hasStreak
     },
     {
@@ -116,7 +115,7 @@ export default function Phase1Dashboard() {
       title: "Genius",
       description: "Achieve 95% average mastery",
       icon: Brain,
-      color: "from-primary to-accent",
+      color: "from-primary via-accent to-primary",
       unlocked: currentMastery >= 95
     },
   ];
@@ -204,7 +203,7 @@ export default function Phase1Dashboard() {
             transition={{ duration: 0.5 }}
             className="grid grid-cols-1 sm:grid-cols-3 gap-4"
           >
-            <Card className="border-2">
+            <Card>
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -218,7 +217,7 @@ export default function Phase1Dashboard() {
               </CardContent>
             </Card>
 
-            <Card className="border-2">
+            <Card>
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -226,21 +225,21 @@ export default function Phase1Dashboard() {
                     <p className="text-3xl font-bold font-display mt-1">{totalLessons}</p>
                   </div>
                   <div className="w-14 h-14 rounded-full bg-accent/10 flex items-center justify-center">
-                    <BookOpen className="h-7 w-7 text-accent" />
+                    <BookOpen className="h-7 w-7 text-accent-text dark:text-accent" />
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-2">
+            <Card>
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-muted-foreground">Achievements</p>
                     <p className="text-3xl font-bold font-display mt-1">{unlockedCount}/{achievements.length}</p>
                   </div>
-                  <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center">
-                    <Trophy className="h-7 w-7 text-success" />
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Trophy className="h-7 w-7 text-primary" />
                   </div>
                 </div>
               </CardContent>
@@ -253,7 +252,7 @@ export default function Phase1Dashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1, duration: 0.5 }}
           >
-            <Card className="border-2">
+            <Card>
               <CardHeader>
                 <CardTitle className="font-display flex items-center gap-2">
                   <Star className="h-5 w-5 text-primary" />
@@ -287,7 +286,7 @@ export default function Phase1Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.5 }}
             >
-              <Card className="border-2">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display">Latest Progress</CardTitle>
                   <CardDescription>{topicTitle || lastSession.session.topicTitle}</CardDescription>
@@ -358,10 +357,10 @@ export default function Phase1Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.5 }}
             >
-              <Card className="border-2">
+              <Card>
                 <CardHeader>
                   <CardTitle className="font-display flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-success" />
+                    <TrendingUp className="h-5 w-5 text-primary" />
                     Topics Mastered
                   </CardTitle>
                   <CardDescription>
@@ -408,9 +407,9 @@ export default function Phase1Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4, duration: 0.5 }}
             >
-              <Card className="border-2 border-warning/20 bg-warning/5">
+              <Card>
                 <CardHeader>
-                  <CardTitle className="font-display text-warning">
+                  <CardTitle className="font-display text-accent-text dark:text-accent">
                     Keep Practicing
                   </CardTitle>
                   <CardDescription>Topics where you scored below 70%</CardDescription>

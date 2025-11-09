@@ -467,7 +467,7 @@ export default function ResultsScreen() {
             <Card className="border-2 border-accent/30 bg-accent/5">
               <CardContent className="p-6">
                 <div className="flex items-start gap-3">
-                  <Sparkles className="h-6 w-6 text-accent flex-shrink-0 mt-1" />
+                  <Sparkles className="h-6 w-6 text-accent-text dark:text-accent flex-shrink-0 mt-1" />
                   <div className="space-y-2">
                     <h3 className="font-semibold font-heading">Excellent work!</h3>
                     <p className="text-sm text-muted-foreground">
