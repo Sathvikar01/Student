@@ -235,9 +235,6 @@ export default function TopicInput() {
                       data-testid="input-topic"
                       autoFocus
                     />
-                    <p className="text-xs sm:text-sm text-muted-foreground pl-1">
-                      Try "photosynthesis", "binary search", or "Renaissance art"
-                    </p>
                   </div>
 
                   <Button
