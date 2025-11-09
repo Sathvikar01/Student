@@ -92,9 +92,10 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "var(--font-sans)"],
-        serif: ["Georgia", "var(--font-serif)"],
+        serif: ["Crimson Text", "Georgia", "var(--font-serif)"],
         mono: ["JetBrains Mono", "var(--font-mono)"],
-        heading: ["Lexend", "Inter", "sans-serif"],
+        heading: ["Playfair Display", "Georgia", "serif"],
+        display: ["Playfair Display", "Georgia", "serif"],
       },
       keyframes: {
         "accordion-down": {

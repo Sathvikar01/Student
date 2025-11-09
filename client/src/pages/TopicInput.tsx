@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowRight, Sparkles, Loader2, LayoutDashboard, History, Upload, FileText } from "lucide-react";
+import { ArrowRight, GraduationCap, Loader2, LayoutDashboard, History, Upload, FileText, BookOpen } from "lucide-react";
 import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -146,10 +146,10 @@ export default function TopicInput() {
   const isLoading = startSessionMutation.isPending || createCollectionMutation.isPending;
 
   return (
-    <div className="h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 overflow-y-auto flex items-center justify-center p-4 sm:p-6 relative">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/5 overflow-y-auto relative">
       {/* Animated background elements */}
       <motion.div
-        className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none"
+        className="absolute top-20 right-10 w-[500px] h-[500px] bg-primary/10 rounded-full blur-3xl pointer-events-none"
         animate={{
           scale: [1, 1.2, 1],
           opacity: [0.3, 0.5, 0.3],
@@ -161,7 +161,7 @@ export default function TopicInput() {
         }}
       />
       <motion.div
-        className="absolute bottom-0 left-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none"
+        className="absolute bottom-20 left-10 w-[500px] h-[500px] bg-accent/10 rounded-full blur-3xl pointer-events-none"
         animate={{
           scale: [1.2, 1, 1.2],
           opacity: [0.5, 0.3, 0.5],
@@ -173,205 +173,262 @@ export default function TopicInput() {
         }}
       />
 
-      <div className="absolute top-4 right-4 z-10">
-        <ThemeToggle />
-      </div>
-      <motion.div 
-        className="w-full max-w-2xl space-y-6 sm:space-y-8"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="text-center space-y-3 sm:space-y-4">
-          <h1 className="text-3xl sm:text-5xl font-bold font-heading px-4">
-            What are you curious about?
-          </h1>
-          <p className="text-base sm:text-lg text-muted-foreground px-4 max-w-lg mx-auto">
-            Tell us what you want to learn, and we'll create a personalized learning path just for you
-          </p>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-        <Card className="border-2 hover-elevate">
-          <CardHeader className="pb-4">
-            <CardTitle className="font-heading text-xl">Let's get started</CardTitle>
-            <CardDescription className="text-base">
-              Choose a topic you're interested in, or upload your own PDF to learn from
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="topic" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
-                <TabsTrigger value="topic" data-testid="tab-topic" className="text-sm sm:text-base">
-                  <FileText className="mr-2 h-4 w-4" />
-                  Enter a topic
-                </TabsTrigger>
-                <TabsTrigger value="pdf" data-testid="tab-pdf" className="text-sm sm:text-base">
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload PDF
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="topic" className="space-y-2">
-                <form onSubmit={handleTopicSubmit} className="space-y-5">
-                  <div className="space-y-2">
-                    <Input
-                      type="text"
-                      placeholder="Type anything you want to learn about..."
-                      value={topic}
-                      onChange={(e) => setTopic(e.target.value)}
-                      className="text-base sm:text-lg h-12 sm:h-13 border-2 focus-visible:ring-2"
-                      data-testid="input-topic"
-                      autoFocus
-                    />
-                  </div>
-
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full h-12 text-base font-medium"
-                    disabled={!topic.trim() || isLoading}
-                    data-testid="button-continue-topic"
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Building your lessons...
-                      </>
-                    ) : (
-                      <>
-                        Let's learn this!
-                        <ArrowRight className="ml-2 h-5 w-5" />
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </TabsContent>
-
-              <TabsContent value="pdf">
-                <form onSubmit={handleFileSubmit} className="space-y-5">
-                  <div className="space-y-4">
-                    <div className="border-2 border-dashed rounded-lg p-6 sm:p-8 text-center hover-elevate transition-colors">
-                      <Input
-                        type="file"
-                        accept=".pdf"
-                        onChange={handleFileChange}
-                        className="hidden"
-                        id="pdf-upload"
-                        data-testid="input-pdf"
-                      />
-                      <label htmlFor="pdf-upload" className="cursor-pointer block">
-                        <div className="mx-auto w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                          <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
-                        </div>
-                        <p className="text-base sm:text-lg font-medium mb-2">
-                          {selectedFile ? selectedFile.name : 'Drop your PDF here, or click to browse'}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          We'll break it down into bite-sized lessons (max 10MB)
-                        </p>
-                      </label>
-                    </div>
-
-                    {selectedFile && (
-                      <div className="flex items-center justify-between p-4 bg-success/10 border border-success/20 rounded-lg">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center flex-shrink-0">
-                            <FileText className="h-5 w-5 text-success" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate max-w-xs">
-                              {selectedFile.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Ready to analyze
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedFile(null)}
-                          data-testid="button-remove-file"
-                          className="flex-shrink-0"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full h-12 text-base font-medium"
-                    disabled={!selectedFile || isLoading}
-                    data-testid="button-continue-pdf"
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Analyzing your PDF...
-                      </>
-                    ) : (
-                      <>
-                        Create my lessons
-                        <ArrowRight className="ml-2 h-5 w-5" />
-                      </>
-                    )}
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-        </motion.div>
-
-        <div className="space-y-4">
-          <p className="text-sm font-medium text-muted-foreground text-center">Need inspiration? Try one of these:</p>
-          <div className="flex flex-wrap gap-2 justify-center">
-            {popularTopics.map((popularTopic) => (
-              <Button
-                key={popularTopic}
-                variant="outline"
-                size="sm"
-                onClick={() => handlePopularTopicClick(popularTopic)}
-                disabled={isLoading}
-                data-testid={`button-topic-${popularTopic.toLowerCase().replace(/\s+/g, '-')}`}
-                className="hover-elevate"
-              >
-                {popularTopic}
-              </Button>
-            ))}
+      {/* Header */}
+      <header className="relative z-10 border-b border-border/50 bg-background/50 backdrop-blur-sm">
+        <div className="container mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
+              <GraduationCap className="h-6 w-6 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-display font-bold tracking-tight">StudyCrew</h1>
+              <p className="text-xs text-muted-foreground">Learn smarter, together</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation('/phase1-dashboard')}
+              data-testid="button-view-dashboard"
+              className="hidden sm:flex"
+            >
+              <LayoutDashboard className="mr-2 h-4 w-4" />
+              Dashboard
+            </Button>
+            <ThemeToggle />
           </div>
         </div>
+      </header>
 
-        <div className="flex flex-col sm:flex-row justify-center gap-3 pt-4">
-          <Button
-            variant="outline"
-            onClick={() => setLocation('/phase1-dashboard')}
-            data-testid="button-view-dashboard"
-            className="w-full sm:w-auto"
+      {/* Main Content */}
+      <div className="relative z-10 container mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <motion.div 
+          className="max-w-4xl mx-auto space-y-12"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          {/* Hero Section */}
+          <div className="text-center space-y-6">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.2, duration: 0.5 }}
+            >
+              <h2 className="text-5xl sm:text-6xl lg:text-7xl font-display font-bold tracking-tight leading-tight">
+                Master anything,
+                <br />
+                <span className="text-primary">one lesson at a time</span>
+              </h2>
+            </motion.div>
+            <motion.p 
+              className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto font-serif"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4, duration: 0.5 }}
+            >
+              Tell us what you want to learn. We'll create a personalized curriculum with interactive lessons, quizzes, and flashcards designed just for you.
+            </motion.p>
+          </div>
+
+          {/* Input Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 0.5 }}
           >
-            <LayoutDashboard className="mr-2 h-4 w-4" />
-            My Dashboard
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setLocation('/history')}
-            data-testid="button-view-history"
-            className="w-full sm:w-auto"
+            <Card className="border-2 shadow-xl">
+              <CardContent className="pt-6">
+                <Tabs defaultValue="topic" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 mb-6">
+                    <TabsTrigger value="topic" data-testid="tab-topic" className="text-sm sm:text-base">
+                      <BookOpen className="mr-2 h-4 w-4" />
+                      Choose a Topic
+                    </TabsTrigger>
+                    <TabsTrigger value="pdf" data-testid="tab-pdf" className="text-sm sm:text-base">
+                      <Upload className="mr-2 h-4 w-4" />
+                      Upload PDF
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="topic" className="space-y-4">
+                    <form onSubmit={handleTopicSubmit} className="space-y-4">
+                      <div className="space-y-2">
+                        <Input
+                          type="text"
+                          placeholder="What do you want to learn about?"
+                          value={topic}
+                          onChange={(e) => setTopic(e.target.value)}
+                          className="text-base sm:text-lg h-14 border-2 focus-visible:ring-2"
+                          data-testid="input-topic"
+                          autoFocus
+                        />
+                      </div>
+
+                      <Button
+                        type="submit"
+                        size="lg"
+                        className="w-full h-14 text-base font-medium"
+                        disabled={!topic.trim() || isLoading}
+                        data-testid="button-continue-topic"
+                      >
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                            Creating your learning path...
+                          </>
+                        ) : (
+                          <>
+                            Start Learning
+                            <ArrowRight className="ml-2 h-5 w-5" />
+                          </>
+                        )}
+                      </Button>
+                    </form>
+
+                    {/* Popular Topics */}
+                    <div className="pt-4 border-t">
+                      <p className="text-sm font-medium text-muted-foreground mb-3">Popular topics:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {popularTopics.map((popularTopic) => (
+                          <Button
+                            key={popularTopic}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handlePopularTopicClick(popularTopic)}
+                            disabled={isLoading}
+                            data-testid={`button-topic-${popularTopic.toLowerCase().replace(/\s+/g, '-')}`}
+                            className="hover-elevate"
+                          >
+                            {popularTopic}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="pdf">
+                    <form onSubmit={handleFileSubmit} className="space-y-4">
+                      <div className="space-y-4">
+                        <div className="border-2 border-dashed rounded-lg p-8 sm:p-10 text-center hover-elevate transition-colors">
+                          <Input
+                            type="file"
+                            accept=".pdf"
+                            onChange={handleFileChange}
+                            className="hidden"
+                            id="pdf-upload"
+                            data-testid="input-pdf"
+                          />
+                          <label htmlFor="pdf-upload" className="cursor-pointer block">
+                            <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                              <Upload className="h-8 w-8 text-primary" />
+                            </div>
+                            <p className="text-lg font-medium mb-2">
+                              {selectedFile ? selectedFile.name : 'Drop your PDF here, or click to browse'}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              We'll transform it into interactive lessons (max 10MB)
+                            </p>
+                          </label>
+                        </div>
+
+                        {selectedFile && (
+                          <div className="flex items-center justify-between p-4 bg-success/10 border border-success/20 rounded-lg">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center flex-shrink-0">
+                                <FileText className="h-5 w-5 text-success" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium truncate max-w-xs">
+                                  {selectedFile.name}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  Ready to analyze
+                                </p>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setSelectedFile(null)}
+                              data-testid="button-remove-file"
+                              className="flex-shrink-0"
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
+                      <Button
+                        type="submit"
+                        size="lg"
+                        className="w-full h-14 text-base font-medium"
+                        disabled={!selectedFile || isLoading}
+                        data-testid="button-continue-pdf"
+                      >
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                            Analyzing your PDF...
+                          </>
+                        ) : (
+                          <>
+                            Create My Lessons
+                            <ArrowRight className="ml-2 h-5 w-5" />
+                          </>
+                        )}
+                      </Button>
+                    </form>
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Features Grid */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.7, duration: 0.5 }}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8"
           >
-            <History className="mr-2 h-4 w-4" />
-            Learning History
-          </Button>
-        </div>
-      </motion.div>
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-primary/10 mx-auto flex items-center justify-center mb-3">
+                <BookOpen className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="font-semibold text-lg">Structured Lessons</h3>
+              <p className="text-sm text-muted-foreground">
+                Break down complex topics into digestible, sequential lessons
+              </p>
+            </div>
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-accent/10 mx-auto flex items-center justify-center mb-3">
+                <svg className="h-6 w-6 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+              </div>
+              <h3 className="font-semibold text-lg">Interactive Quizzes</h3>
+              <p className="text-sm text-muted-foreground">
+                Test your knowledge with AI-generated questions
+              </p>
+            </div>
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-primary/10 mx-auto flex items-center justify-center mb-3">
+                <svg className="h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+              </div>
+              <h3 className="font-semibold text-lg">Smart Flashcards</h3>
+              <p className="text-sm text-muted-foreground">
+                Reinforce learning with spaced repetition
+              </p>
+            </div>
+          </motion.div>
+        </motion.div>
+      </div>
     </div>
   );
 }
