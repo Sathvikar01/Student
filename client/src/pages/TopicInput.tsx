@@ -252,7 +252,7 @@ export default function TopicInput() {
                     </TabsTrigger>
                   </TabsList>
 
-                  <TabsContent value="topic" className="space-y-4">
+                  <TabsContent value="topic" className="space-y-4 min-h-[400px]">
                     <form onSubmit={handleTopicSubmit} className="space-y-4">
                       <div className="space-y-2">
                         <Input
@@ -308,7 +308,7 @@ export default function TopicInput() {
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="pdf">
+                  <TabsContent value="pdf" className="min-h-[400px]">
                     <form onSubmit={handleFileSubmit} className="space-y-4">
                       <div className="space-y-4">
                         <div className="border-2 border-dashed rounded-lg p-8 sm:p-10 text-center hover-elevate transition-colors">
