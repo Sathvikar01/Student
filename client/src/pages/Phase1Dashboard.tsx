@@ -1,13 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { ArrowRight, TrendingUp, GraduationCap, Target, Zap, Award, Trophy, BookOpen, Brain, Star, Flame, ArrowLeft } from "lucide-react";
+import { ArrowRight, TrendingUp, Target, Zap, Award, Trophy, BookOpen, Brain, Star, Flame, ArrowLeft, History, Home, GraduationCap } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/lib/session-context";
 import { motion } from "framer-motion";
 import { AchievementBadge, type Achievement } from "@/components/AchievementBadge";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { StudentProfile, LearningSession, QuizAttempt } from "@shared/schema";
+import logoImage from "@assets/WhatsApp Image 2025-11-09 at 06.48.57_4224eed8_1762651163248.jpg";
 
 interface HistoryItem {
   session: LearningSession;
@@ -169,8 +171,8 @@ export default function Phase1Dashboard() {
       />
 
       {/* Header */}
-      <header className="relative z-10 border-b border-border/50 bg-background/50 backdrop-blur-sm">
-        <div className="container mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <header className="relative z-10 border-b border-border/50 bg-background/80 backdrop-blur-md sticky top-0">
+        <div className="container mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Button 
               variant="ghost" 
@@ -181,14 +183,31 @@ export default function Phase1Dashboard() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center">
-                <GraduationCap className="h-6 w-6 text-primary-foreground" />
-              </div>
+              <motion.img 
+                src={logoImage} 
+                alt="StudyCrew" 
+                className="h-12 w-12 object-contain"
+                whileHover={{ scale: 1.05 }}
+                transition={{ type: "spring", stiffness: 300 }}
+              />
               <div>
                 <h1 className="text-2xl font-display font-bold tracking-tight">StudyCrew</h1>
                 <p className="text-xs text-muted-foreground">Your Learning Dashboard</p>
               </div>
             </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setLocation('/')}
+              data-testid="button-home"
+              className="hidden sm:flex"
+            >
+              <Home className="mr-2 h-4 w-4" />
+              Home
+            </Button>
+            <ThemeToggle />
           </div>
         </div>
       </header>
