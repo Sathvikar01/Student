@@ -201,11 +201,11 @@ export default function Phase1Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => setLocation('/')}
-              data-testid="button-home"
+              data-testid="button-history"
               className="hidden sm:flex"
             >
-              <Home className="mr-2 h-4 w-4" />
-              Home
+              <History className="mr-2 h-4 w-4" />
+              History
             </Button>
             <ThemeToggle />
           </div>
