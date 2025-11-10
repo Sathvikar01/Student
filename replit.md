@@ -46,7 +46,7 @@ Preferred communication style: Simple, everyday language.
 **Theme System:** 
 - Dark/Light mode toggle available on all pages via ThemeToggle component
 - Theme preference persists in localStorage and survives page refreshes
-- System preference detection on first visit (prefers-color-scheme)
+- Defaults to light mode on first visit (user can manually switch to dark mode)
 - Centralized theme management via ThemeProvider React context
 - Smooth transitions between themes with CSS variables
 
