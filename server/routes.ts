@@ -12,6 +12,10 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }
 });
 
+function getApiKeyFromRequest(req: any): string | undefined {
+  return req.headers['x-gemini-api-key'] as string | undefined;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/sessions/start", async (req, res) => {
     try {
@@ -144,7 +148,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[Generating Quiz] Topic: ${session.topicTitle}, Mode: ${session.learningMode}${force ? ' (Force Regenerate)' : ''}`);
 
-      const questions = await generateQuiz(session.topicTitle, session.learningMode as "visual" | "explainer");
+      const apiKey = getApiKeyFromRequest(req);
+      const questions = await generateQuiz(session.topicTitle, session.learningMode as "visual" | "explainer", 5, apiKey);
 
       const quiz = await storage.createQuiz({
         sessionId: session.id,
@@ -179,7 +184,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[Generating Flashcards] Topic: ${session.topicTitle}`);
 
-      const cards = await generateFlashcards(session.topicTitle);
+      const apiKey = getApiKeyFromRequest(req);
+      const cards = await generateFlashcards(session.topicTitle, 4, apiKey);
 
       const flashcards = await storage.createFlashcards({
         sessionId: session.id,
@@ -213,7 +219,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[Generating Visualization] Topic: ${session.topicTitle}`);
 
-      const visualizationData = await generateVisualization(session.topicTitle);
+      const apiKey = getApiKeyFromRequest(req);
+      const visualizationData = await generateVisualization(session.topicTitle, apiKey);
 
       const generatedViz: GeneratedVisualization = {
         code: visualizationData.code,
@@ -264,7 +271,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[Chat Request] Session: ${session.id}, Message: ${message.substring(0, 50)}...`);
 
-      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory);
+      const apiKey = getApiKeyFromRequest(req);
+      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory, apiKey);
 
       const userMessage: ChatMessage = {
         role: "user",
@@ -333,7 +341,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(`[Explainer Chat] Session: ${session.id}, Message: ${message.substring(0, 50)}...`);
 
-      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory);
+      const apiKey = getApiKeyFromRequest(req);
+      const aiResponse = await chatWithAI(session.topicTitle, message, chatHistory, apiKey);
 
       console.log(`[Explainer Response] Session: ${session.id}, Response length: ${aiResponse.length} chars`);
 
@@ -622,7 +631,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Must provide either PDF file or topic title" });
       }
 
-      const lessonPlan = await analyzePDFAndCreateLessonPlan(content, userId);
+      const apiKey = getApiKeyFromRequest(req);
+      const lessonPlan = await analyzePDFAndCreateLessonPlan(content, userId, apiKey);
 
       const collection = await storage.createCollection({
         userId,

@@ -5,6 +5,7 @@
 This is an adaptive learning platform that creates personalized, multi-lesson learning experiences from either text prompts or PDF documents. The system uses AI to analyze content and automatically generate structured curricula with 2-4 progressive lessons, each with its own interactive learning session, quizzes, and flashcards.
 
 **Recent Updates (Nov 2025):**
+- **User-Provided API Keys:** First-time setup modal prompts users for their own Gemini API key with comprehensive guide on obtaining it from Google AI Studio
 - Added animated, card-based flashcard system with 3D flip animations
 - Implemented floating card deck overlay with realistic playing card dimensions (3.5:2.5 ratio)
 - Enhanced visual energy across all pages with animated gradient backgrounds
@@ -219,7 +220,10 @@ Preferred communication style: Simple, everyday language.
 **Google Gemini AI API:**
 - Purpose: Generate personalized quizzes and flashcards
 - Integration: REST API via @google/genai SDK
-- Authentication: API key (Developer API, not Vertex AI)
+- Authentication: User-provided API key (Developer API, not Vertex AI)
+- **First-Time Setup:** Users are prompted for their own Gemini API key on first visit
+- **API Key Storage:** Keys are stored in browser localStorage only, forwarded to Gemini through backend, never persisted server-side
+- **Setup Guide:** Interactive modal provides step-by-step instructions on obtaining free API key from Google AI Studio
 
 **Neon Database:**
 - Purpose: Serverless PostgreSQL hosting
@@ -253,5 +257,7 @@ Preferred communication style: Simple, everyday language.
 ### Environment Variables Required
 
 - `DATABASE_URL` - PostgreSQL connection string (provided by Neon)
-- `GEMINI_API_KEY` - Google Gemini AI API key
+- `GEMINI_API_KEY` - (Optional) Fallback Google Gemini AI API key for development
 - `NODE_ENV` - Environment (development/production)
+
+**Note:** The application now uses user-provided API keys instead of server-side environment variables. The `GEMINI_API_KEY` environment variable is optional and only used as a fallback during development.

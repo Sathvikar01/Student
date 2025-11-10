@@ -142,7 +142,7 @@ export function ApiKeySetup() {
                 data-testid="input-api-key"
               />
               <p className="text-xs text-muted-foreground">
-                Your API key is stored locally in your browser and never sent to our servers.
+                Your API key is stored locally in your browser and forwarded securely to Google Gemini through our backend. It is never stored on our servers.
               </p>
             </div>
           </div>
@@ -154,8 +154,8 @@ export function ApiKeySetup() {
               <p className="font-semibold">Important notes:</p>
               <ul className="space-y-1 list-disc list-inside ml-2 text-sm">
                 <li>The Gemini API is free to use within generous quota limits</li>
-                <li>Your API key is stored securely in your browser</li>
-                <li>You can update your key anytime from the settings menu</li>
+                <li>Your API key is stored securely in your browser only</li>
+                <li>The key is sent to Google Gemini through our backend but never stored there</li>
                 <li>Never share your API key with others</li>
               </ul>
             </AlertDescription>
