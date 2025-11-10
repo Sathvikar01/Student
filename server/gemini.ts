@@ -6,12 +6,19 @@ import type { QuizQuestion, FlashcardItem } from "@shared/schema";
 // - Note that the newest Gemini model series is "gemini-2.5-flash" or "gemini-2.5-pro"
 // - This API key is from Gemini Developer API Key, not vertex AI API Key
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+function getGeminiClient(apiKey?: string): GoogleGenAI {
+  const key = apiKey || process.env.GEMINI_API_KEY || "";
+  if (!key) {
+    throw new Error("Gemini API key is required. Please provide your API key.");
+  }
+  return new GoogleGenAI({ apiKey: key });
+}
 
 export async function generateQuiz(
   topicTitle: string,
   learningMode: "visual" | "explainer",
-  questionCount: number = 5
+  questionCount: number = 5,
+  apiKey?: string
 ): Promise<QuizQuestion[]> {
   try {
     const systemPrompt = `You are an expert educator creating quiz questions for students learning about "${topicTitle}". 
@@ -40,6 +47,7 @@ Respond with JSON in this exact format:
   ]
 }`;
 
+    const ai = getGeminiClient(apiKey);
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       config: {
@@ -100,7 +108,8 @@ Respond with JSON in this exact format:
 
 export async function generateFlashcards(
   topicTitle: string,
-  cardCount: number = 4
+  cardCount: number = 4,
+  apiKey?: string
 ): Promise<FlashcardItem[]> {
   try {
     const systemPrompt = `You are an expert educator creating flashcards for spaced repetition learning.
@@ -127,6 +136,7 @@ Respond with JSON in this exact format:
   ]
 }`;
 
+    const ai = getGeminiClient(apiKey);
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       config: {
@@ -178,7 +188,8 @@ Respond with JSON in this exact format:
 }
 
 export async function generateVisualization(
-  topicTitle: string
+  topicTitle: string,
+  apiKey?: string
 ): Promise<{ code: string; language: "html"; instructions: string }> {
   try {
     const systemPrompt = `You are an expert at creating interactive educational visualizations.
@@ -204,6 +215,7 @@ Respond with JSON in this exact format:
   "instructions": "Brief instructions on how to interact with the visualization"
 }`;
 
+    const ai = getGeminiClient(apiKey);
     const response = await ai.models.generateContent({
       model: "gemini-2.5-pro",
       config: {
@@ -249,7 +261,8 @@ Respond with JSON in this exact format:
 export async function chatWithAI(
   topicTitle: string,
   userMessage: string,
-  chatHistory: Array<{ role: "user" | "assistant"; content: string }>
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>,
+  apiKey?: string
 ): Promise<string> {
   try {
     const systemPrompt = `You are an expert tutor helping students learn about "${topicTitle}".
@@ -279,6 +292,7 @@ Guidelines:
       parts: [{ text: userMessage }]
     });
 
+    const ai = getGeminiClient(apiKey);
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       config: {

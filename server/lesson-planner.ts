@@ -1,12 +1,13 @@
 import { GoogleGenAI } from "@google/genai";
 import type { Collection, Lesson, InsertLesson } from "@shared/schema";
 
-const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-if (!apiKey) {
-  throw new Error("GEMINI_API_KEY or GOOGLE_API_KEY environment variable is required");
+function getGeminiClient(userApiKey?: string): GoogleGenAI {
+  const apiKey = userApiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+  if (!apiKey) {
+    throw new Error("Gemini API key is required. Please provide your API key.");
+  }
+  return new GoogleGenAI({ apiKey });
 }
-
-const genAI = new GoogleGenAI({ apiKey });
 
 interface LessonPlan {
   collectionTitle: string;
@@ -27,7 +28,8 @@ interface LessonPlan {
 
 export async function analyzePDFAndCreateLessonPlan(
   pdfText: string,
-  userId: string
+  userId: string,
+  apiKey?: string
 ): Promise<LessonPlan> {
 
   const prompt = `You are an expert educational content designer. Analyze the following PDF content and create a comprehensive, adaptive lesson plan.
@@ -55,6 +57,7 @@ ${pdfText}
 
 Return a comprehensive lesson plan in the specified JSON format.`;
 
+  const genAI = getGeminiClient(apiKey);
   const response = await genAI.models.generateContent({
     model: "gemini-2.5-flash",
     config: {
@@ -109,7 +112,8 @@ export async function assessComprehension(
   lessonContent: string,
   quizResults: Array<{ questionId: string; isCorrect: boolean; timeSpent: number }>,
   chatHistory: Array<{ role: string; content: string }>,
-  timeSpent: number
+  timeSpent: number,
+  apiKey?: string
 ): Promise<{
   comprehensionScore: number;
   comprehensionLevel: "excellent" | "good" | "moderate" | "needs-review";
@@ -166,6 +170,7 @@ ${JSON.stringify(chatHistory.slice(-3), null, 2)}
 
 Return your analysis in the specified JSON format.`;
 
+  const genAI = getGeminiClient(apiKey);
   const response = await genAI.models.generateContent({
     model: "gemini-2.5-flash",
     config: {
@@ -207,7 +212,8 @@ export async function generateAdaptiveLessonAdjustment(
     comprehensionScore: number;
     shouldDeepen: boolean;
     needsReview: boolean;
-  }[]
+  }[],
+  apiKey?: string
 ): Promise<{
   shouldAdjust: boolean;
   adjustmentType: "add_lessons" | "simplify_lessons" | "deepen_content" | "none";
@@ -264,6 +270,7 @@ Return response in this format:
   "reasoning": "Clear explanation of why this adjustment was chosen"
 }`;
 
+  const genAI = getGeminiClient(apiKey);
   const response = await genAI.models.generateContent({
     model: "gemini-2.5-flash",
     config: {

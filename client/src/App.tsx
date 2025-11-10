@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SessionProvider } from "@/lib/session-context";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ApiKeySetup } from "@/components/ApiKeySetup";
 import TopicInput from "@/pages/TopicInput";
 import CollectionView from "@/pages/CollectionView";
 import LearningScreen from "@/pages/LearningScreen";
@@ -45,6 +46,7 @@ function App() {
       <ThemeProvider>
         <SessionProvider>
           <TooltipProvider>
+            <ApiKeySetup />
             <Toaster />
             <Router />
           </TooltipProvider>

@@ -7,14 +7,29 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+function getApiHeaders(): HeadersInit {
+  const headers: HeadersInit = {
+    "Content-Type": "application/json",
+  };
+  
+  const apiKey = localStorage.getItem("gemini_api_key");
+  if (apiKey) {
+    headers["X-Gemini-API-Key"] = apiKey;
+  }
+  
+  return headers;
+}
+
 export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  const headers = data ? getApiHeaders() : {};
+  
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -29,8 +44,15 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
+    const apiKey = localStorage.getItem("gemini_api_key");
+    const headers: HeadersInit = {};
+    if (apiKey) {
+      headers["X-Gemini-API-Key"] = apiKey;
+    }
+    
     const res = await fetch(queryKey.join("/") as string, {
       credentials: "include",
+      headers,
     });
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
